@@ -7,39 +7,9 @@
 // so we check the token ourselves with the site's Identity service instead.)
 import { getStore } from '@netlify/blobs'
 import { mergeDays } from '../../lib/merge.mjs'
-
-const json = (body, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json', 'cache-control': 'private, no-store', 'netlify-cdn-cache-control': 'no-store' },
-  })
+import { verifiedUser, siteOrigin, json } from '../../lib/auth.mjs'
 
 const STORE = 'daily-tanakh-players'
-
-function siteOrigin(req, context) {
-  const host = req.headers.get('x-forwarded-host') || req.headers.get('host')
-  if (host) return `https://${host}`
-  if (context && context.site && context.site.url) return new URL(context.site.url).origin
-  return new URL(req.url).origin
-}
-
-async function verifiedUser(req, context) {
-  const token = req.headers.get('x-dt-auth')
-  if (!token || token.length > 8000) return null
-  const ctrl = new AbortController()
-  const timer = setTimeout(() => ctrl.abort(), 5000)
-  try {
-    const r = await fetch(`${siteOrigin(req, context)}/.netlify/identity/user`, {
-      headers: { authorization: `Bearer ${token}` },
-      signal: ctrl.signal,
-    })
-    if (!r.ok) return null
-    const u = await r.json()
-    return u && u.id ? { id: u.id, email: u.email || null } : null
-  } finally {
-    clearTimeout(timer)
-  }
-}
 
 async function openStore(key) {
   try {
@@ -77,7 +47,7 @@ async function handle(req, context) {
   try { body = JSON.parse(text) } catch { return json({ error: 'Invalid data.' }, 400) }
   const days = mergeDays(saved.days, body && body.days)
   if (Object.keys(days).length > 5000) return json({ error: 'Too many days.' }, 413)
-  await store.setJSON(key, { days, email: user.email, updatedAt: new Date().toISOString() })
+  await store.setJSON(key, { days, email: user.email, name: user.name, updatedAt: new Date().toISOString() })
   return json({ days })
 }
 

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Players · Daily Tanakh</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Crimson+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem("dt-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<script src="auth.js" defer></script>
+<style>
+:root{--paper:#ECE6E3;--card:#F6F2F0;--ink:#1F1B18;--muted:#6A615B;--line:#D5CCC6;--gold:#8A6722;--good:#4E6B2E;--bad:#9A3B2E;
+  --display:"Marcellus","Optima",serif;--body:"Crimson Pro","Iowan Old Style",Georgia,serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1A1715;--card:#231F1C;--ink:#EEE7E1;--muted:#A79B91;--line:#3A332E;--gold:#D3AD5C;--good:#9DBB72;--bad:#E08B7C;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1A1715;--card:#231F1C;--ink:#EEE7E1;--muted:#A79B91;--line:#3A332E;--gold:#D3AD5C;--good:#9DBB72;--bad:#E08B7C;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;-webkit-font-smoothing:antialiased}
+main{max-width:880px;margin:0 auto;padding:24px 18px 64px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1.5px solid var(--ink);padding-bottom:10px;margin-bottom:22px}
+.brand{font-family:var(--display);font-size:20px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);text-decoration:none}
+h1{font-family:var(--display);font-weight:400;font-size:32px;margin:0 0 4px}
+h2{font-family:var(--display);font-weight:400;font-size:21px;margin:0 0 12px}
+.sub{color:var(--muted);margin:0 0 20px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+.totals b{display:block;font-family:var(--display);font-weight:400;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.totals span{font-size:14px;color:var(--muted)}
+@media (max-width:560px){.totals{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}}
+.scroll{overflow-x:auto;margin:0 -16px;padding:0 16px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-weight:600;font-size:15px;color:var(--muted);cursor:pointer;user-select:none}
+th[aria-sort]::after{content:" ↓";color:var(--gold)}
+th[aria-sort="ascending"]::after{content:" ↑"}
+tr:last-child td{border-bottom:0}
+td .em{display:block;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.msg{text-align:center;padding:32px 16px}
+.msg a,.linkbtn{color:var(--gold)}
+.btn{font:inherit;font-size:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 14px;cursor:pointer}
+.btn:hover{border-color:var(--gold)}
+.btn:focus-visible,th:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.win{color:var(--good)}.loss{color:var(--bad)}
+.note{color:var(--muted);font-size:15px;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+  <header><a class="brand" href="/">Daily Tanakh</a><button type="button" class="btn" id="refresh" hidden>Refresh</button></header>
+  <div id="out"><p class="msg">Loading…</p></div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>ymd(new Date());
+const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return ymd(d)};
+const used=d=>(d.guesses||[]).length+3*(d.hints||[]).length;
+const fmtDate=s=>{if(!s)return "–";const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString([], {month:"short",day:"numeric"})};
+const pct=(a,b)=>b?Math.round(a/b*100)+"%":"–";
+const avg=(sum,n)=>n?(sum/n).toFixed(1):"–";
+
+function playerStats(p){
+  const s={played:0,won:0,sum:0,hints:0,streak:0,best:0,lastWin:null,last:null};
+  Object.keys(p.days).filter(d=>p.days[d]&&p.days[d].done).sort().forEach(d=>{
+    const day=p.days[d];s.played++;s.hints+=(day.hints||[]).length;s.last=d;
+    if(day.won){s.won++;s.sum+=used(day);const y=new Date(d+"T12:00:00");y.setDate(y.getDate()-1);s.streak=(s.lastWin===ymd(y)?s.streak:0)+1;s.lastWin=d}
+    else s.streak=0;
+    s.best=Math.max(s.best,s.streak);
+  });
+  s.current=(s.lastWin===today()||s.lastWin===yesterday())?s.streak:0;
+  return s;
+}
+
+let state={players:[],sortKey:"last",asc:false};
+const COLS=[
+  ["player","Player",r=>(r.name||r.email||"").toLowerCase()],
+  ["played","Played",r=>r.s.played],
+  ["win","Solved",r=>r.s.played?r.s.won/r.s.played:-1],
+  ["avg","Avg. guesses",r=>r.s.won?r.s.sum/r.s.won:99],
+  ["hints","Hints used",r=>r.s.hints],
+  ["current","Streak",r=>r.s.current],
+  ["best","Best streak",r=>r.s.best],
+  ["last","Last played",r=>r.s.last||""],
+];
+
+function render(){
+  const rows=state.players.map(p=>({...p,s:playerStats(p)}));
+  const all=rows.reduce((a,r)=>{a.played+=r.s.played;a.won+=r.s.won;return a},{played:0,won:0});
+  const t=today(),todayPlayers=rows.filter(r=>r.days[t]&&r.days[t].done).length;
+
+  // per-day summary
+  const byDay={};
+  rows.forEach(r=>Object.entries(r.days).forEach(([d,day])=>{if(!day||!day.done)return;const b=byDay[d]||(byDay[d]={players:0,won:0,sum:0,hints:0});b.players++;b.hints+=(day.hints||[]).length;if(day.won){b.won++;b.sum+=used(day)}}));
+  const days=Object.keys(byDay).sort().reverse().slice(0,30);
+
+  const col=COLS.find(c=>c[0]===state.sortKey);
+  rows.sort((a,b)=>{const x=col[2](a),y=col[2](b);return (x<y?-1:x>y?1:0)*(state.asc?1:-1)});
+
+  $("#out").innerHTML=`
+  <h1>Players</h1>
+  <p class="sub">Everyone who has signed in and synced. Only you can open this page.</p>
+  <section class="panel"><div class="totals">
+    <div><b>${rows.length}</b><span>Signed-in players</span></div>
+    <div><b>${todayPlayers}</b><span>Played today</span></div>
+    <div><b>${all.played}</b><span>Games finished</span></div>
+    <div><b>${pct(all.won,all.played)}</b><span>Solved overall</span></div>
+  </div></section>
+  <section class="panel"><h2>By player</h2><div class="scroll"><table>
+    <thead><tr>${COLS.map(c=>`<th tabindex="0" data-k="${c[0]}"${c[0]===state.sortKey?` aria-sort="${state.asc?"ascending":"descending"}"`:""}>${c[1]}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map(r=>`<tr>
+      <td>${esc(r.name||r.email||"Unknown")}${r.name&&r.email?`<span class="em">${esc(r.email)}</span>`:""}</td>
+      <td>${r.s.played}</td><td>${pct(r.s.won,r.s.played)}</td><td>${avg(r.s.sum,r.s.won)}</td><td>${r.s.hints}</td>
+      <td>${r.s.current}</td><td>${r.s.best}</td><td>${fmtDate(r.s.last)}</td></tr>`).join("")||`<tr><td colspan="8">No one has synced yet.</td></tr>`}</tbody>
+  </table></div><p class="note">Select a column heading to sort. Avg. guesses counts each hint as 3 guesses, like the game.</p></section>
+  <section class="panel"><h2>By day</h2><div class="scroll"><table>
+    <thead><tr><th>Date</th><th>Players</th><th>Solved</th><th>Avg. guesses</th><th>Hints used</th></tr></thead>
+    <tbody>${days.map(d=>{const b=byDay[d];return `<tr><td>${fmtDate(d)}${d===t?" (today)":""}</td><td>${b.players}</td><td>${pct(b.won,b.players)}</td><td>${avg(b.sum,b.won)}</td><td>${b.hints}</td></tr>`}).join("")||`<tr><td colspan="5">No games yet.</td></tr>`}</tbody>
+  </table></div><p class="note">Last 30 days with games.</p></section>`;
+  document.querySelectorAll("th[data-k]").forEach(th=>{
+    const go=()=>{const k=th.dataset.k;if(state.sortKey===k)state.asc=!state.asc;else{state.sortKey=k;state.asc=k==="player"}render()};
+    th.addEventListener("click",go);th.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}});
+  });
+}
+
+function token(){const m=document.cookie.match(/(?:^|; )nf_jwt=([^;]*)/);try{return m?decodeURIComponent(m[1]):null}catch(e){return null}}
+function message(html){$("#out").innerHTML=`<p class="msg">${html}</p>`}
+async function load(){
+  try{if(window.DTAuth&&window.DTAuth.refreshSession)await window.DTAuth.refreshSession()}catch(e){}
+  const tok=token();
+  if(!tok)return message(`Sign in first. Open your <a href="/#stats">Profile</a>, sign in with Google, then come back to this page.`);
+  let r;
+  try{r=await fetch("/api/admin-stats",{credentials:"omit",cache:"no-store",headers:{"x-dt-auth":tok}})}catch(e){return message("Couldn’t reach the server. Check your connection and refresh.")}
+  if(r.status===401)return message(`Your sign-in has expired. Open your <a href="/#stats">Profile</a>, sign in again, then come back.`);
+  if(r.status===403)return message("This page is only for the site owner.");
+  if(!r.ok){let m="error "+r.status;try{m=(await r.json()).error||m}catch(e){}return message(`Couldn’t load players (${esc(m)}).`)}
+  state.players=(await r.json()).players||[];
+  $("#refresh").hidden=false;render();
+}
+$("#refresh").addEventListener("click",load);
+let started=false;
+function start(){if(started)return;started=true;load()}
+document.addEventListener("dtauth-ready",start);
+window.addEventListener("load",()=>setTimeout(start,300));
+</script>
+</body>
+</html>

@@ -25,3 +25,15 @@
   for = "/auth.js"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
+
+# The owner-only players page: keep it out of search engines and never cache it.
+[[headers]]
+  for = "/admin.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "private, no-store"
+
+[[redirects]]
+  from = "/admin"
+  to = "/admin.html"
+  status = 200
