@@ -5,6 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Daily Tanakh</title>
 <meta name="description" content="Daily Tanakh: guess the Tanakh character of the day in twenty tries, with hints.">
+<meta name="theme-color" content="#ECE6E3">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Daily Tanakh">
+<link rel="canonical" href="https://dailytanakh.netlify.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Daily Tanakh">
+<meta property="og:title" content="Daily Tanakh">
+<meta property="og:description" content="Guess the Tanakh character of the day in twenty tries. A new character every day, with hints when you need them.">
+<meta property="og:url" content="https://dailytanakh.netlify.app/">
+<meta property="og:image" content="https://dailytanakh.netlify.app/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Daily Tanakh: guess the Tanakh character of the day">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Daily Tanakh">
+<meta name="twitter:description" content="Guess the Tanakh character of the day in twenty tries.">
+<meta name="twitter:image" content="https://dailytanakh.netlify.app/og.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Crimson+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Frank+Ruhl+Libre:wght@400;500;700&display=swap" rel="stylesheet">
@@ -384,6 +404,8 @@ h3{font-family:var(--display);font-weight:400;font-size:19px;letter-spacing:.01e
 .intro-acct{margin-top:10px}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 @media (max-width:420px){h1{font-size:36px}.qtext q{font-size:22px}.hero{flex-direction:column;text-align:center}}
+.flinks{display:flex;justify-content:center;gap:18px;margin-top:10px}
+.flinks a{color:var(--gold)}
 </style>
 </head>
 <body>
@@ -562,7 +584,7 @@ h3{font-family:var(--display);font-weight:400;font-size:19px;letter-spacing:.01e
   </div>
 </section>
 
-<footer class="note">English names follow the JPS Tanakh. <span id="privacyNote" hidden>If you sign in, we store your email address and your daily game results so your stats sync across devices. Nothing else is collected.</span> Verse links open on Sefaria. Mention counts from <a href="https://github.com/STEPBible/STEPBible-Data" target="_blank" rel="noopener">STEPBible.org</a> (CC BY 4.0).</footer>
+<footer class="note">English names follow the JPS Tanakh. Verse links open on Sefaria. Mention counts from <a href="https://github.com/STEPBible/STEPBible-Data" target="_blank" rel="noopener">STEPBible.org</a> (CC BY 4.0).<span class="flinks"><a href="/feedback.html">Send feedback</a><a href="/privacy.html">Privacy</a></span></footer>
 </main>
 <script>
 const NEVIIM=[["Joshua","יהושע"],["Judges","שופטים"],["I Samuel","שמואל א"],["II Samuel","שמואל ב"],["I Kings","מלכים א"],["II Kings","מלכים ב"],["Isaiah","ישעיהו"],["Jeremiah","ירמיהו"],["Ezekiel","יחזקאל"],["Hosea","הושע"],["Joel","יואל"],["Amos","עמוס"],["Obadiah","עובדיה"],["Jonah","יונה"],["Micah","מיכה"],["Nahum","נחום"],["Habakkuk","חבקוק"],["Zephaniah","צפניה"],["Haggai","חגי"],["Zechariah","זכריה"],["Malachi","מלאכי"]];
@@ -1050,7 +1072,7 @@ function fillStats(p,s){
   $("#"+p+"BestSolve").textContent=bestSolve?bestSolve:"–";
 }
 function renderStatsPage(){
-  setTimeout(syncIfStale,0);
+  setTimeout(()=>syncIfStale(PROFILE_PULL),0);
   const st=loadStore(),s=st.stats||{},today=st.days[todayStr()];
   fillStats("st",s);fillDist("stDist",s,today&&today.done?(today.won?String(usedOf(today)):"X"):null);
   $("#stToday").textContent=!today||!today.guesses.length?"You haven’t played today’s game yet.":!today.done?`Today’s game is in progress: ${usedOf(today)} of ${DG.max} guesses used.`:today.won?`Today you solved it in ${usedOf(today)} guess${usedOf(today)===1?"":"es"}.`:"Today’s character got away. Try again tomorrow.";
@@ -1099,7 +1121,8 @@ async function api(method,body){
   if(!tok){authUser=null;renderAccount();throw new Error("signed-out")}
   // No cookies on purpose: the token goes in its own header (see netlify/functions/stats.mjs).
   const h={"x-dt-auth":tok};if(body)h["content-type"]="application/json";
-  const r=await fetch("/api/stats",{method,cache:"no-store",credentials:"omit",headers:h,body:body?JSON.stringify(body):undefined});
+  const payload=body?JSON.stringify(body):undefined;
+  const r=await fetch("/api/stats",{method,cache:"no-store",credentials:"omit",headers:h,body:payload,keepalive:!!payload&&payload.length<60000});
   if(r.status===401){authUser=null;renderAccount();throw new Error("signed-out")}
   if(!r.ok){let m="error "+r.status;try{const j=await r.json();if(j&&j.error)m=j.error}catch(e){}throw new Error(m)}
   return r.json();
@@ -1113,34 +1136,51 @@ function refreshView(){
   else if(!$("#v-intro").hidden){const today=loadStore().days[todayStr()];$("#playBtn").textContent=today&&today.done?"See today’s result":today&&today.guesses.length?"Continue today’s game":"Play today’s game"}
   else if(dg&&dg.mode==="daily"&&!$("#v-daily").hidden&&!dg.done){const t=loadStore().days[dg.date];if(t&&(t.done||usedOf(t)>dg.guesses.length+3*dg.hints.length))openDaily()}
 }
+// Server use is kept low: pull when the page opens, when you come back after a few
+// minutes, or when Profile opens; push only when something changed on this device.
+const PULL_EVERY=5*60*1000,PROFILE_PULL=2*60*1000;
+const norm=days=>{const m=mergeDays(days||{},{});return JSON.stringify(Object.keys(m).sort().map(k=>[k,m[k]]))};
+const doneCount=days=>Object.values(days||{}).filter(d=>d&&d.done).length;
+function syncedMsg(){const n=doneCount(loadStore().days);lastSync=new Date();setSync(`${n} game${n===1?"":"s"} synced at ${lastSync.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}.`)}
+function syncErr(e){setSync("");const er=$("#acctErr");er.textContent=e.message==="signed-out"?"Your sign-in has expired. Sign in again to sync your stats.":`Couldn’t sync just now (${e.message}). Your stats are still saved on this device and will sync next time.`;er.hidden=false}
 function syncNow(){if(syncing)return syncing;syncing=doSync().finally(()=>{syncing=null});return syncing}
 async function doSync(){
   if(!authUser)return;
-  lastSyncTry=Date.now();
+  lastSyncTry=Date.now();clearTimeout(syncTimer);pendingPush=false;
   setSync("Syncing…");$("#acctErr").hidden=true;
   try{
-    const down=await api("GET");applyRemote(down.days);
-    const up=await api("PUT",{days:loadStore().days});applyRemote(up.days);
-    refreshView();
-    const n=Object.values(loadStore().days).filter(d=>d&&d.done).length;
-    lastSync=new Date();setSync(`${n} game${n===1?"":"s"} synced at ${lastSync.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}.`);
-  }catch(e){
-    setSync("");const er=$("#acctErr");
-    er.textContent=e.message==="signed-out"?"Your sign-in has expired. Sign in again to sync your stats.":`Couldn’t sync just now (${e.message}). Your stats are still saved on this device and will sync next time.`;
-    er.hidden=false;
-  }
+    const remote=(await api("GET")).days||{};
+    const merged=mergeDays(loadStore().days,remote);
+    applyRemote(remote);
+    if(norm(merged)!==norm(remote)){const up=await api("PUT",{days:merged});applyRemote(up.days)}
+    refreshView();syncedMsg();
+  }catch(e){syncErr(e)}
 }
-function syncIfStale(){if(authUser&&Date.now()-lastSyncTry>10000)syncNow()}
+let pushing=null;
+async function pushNow(){
+  if(!authUser)return;
+  if(syncing||pushing){scheduleSync(3000);return}
+  clearTimeout(syncTimer);pendingPush=false;
+  pushing=(async()=>{try{const up=await api("PUT",{days:loadStore().days});applyRemote(up.days);refreshView();syncedMsg()}catch(e){syncErr(e)}})();
+  try{await pushing}finally{pushing=null}
+}
+function syncIfStale(maxAge){if(authUser&&Date.now()-lastSyncTry>(maxAge||PULL_EVERY))syncNow()}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncIfStale()});
-window.addEventListener("focus",syncIfStale);
 window.addEventListener("pageshow",e=>{if(e.persisted)syncIfStale()});
-setInterval(()=>{if(document.visibilityState==="visible"&&Date.now()-lastSyncTry>60000)syncIfStale()},15000);
-function scheduleSync(){if(!authUser||applyingRemote)return;clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,1200)}
+let pendingPush=false,pushDue=0;
+function scheduleSync(ms){if(!authUser)return;const due=Date.now()+ms;if(pendingPush&&pushDue<=due)return;pendingPush=true;pushDue=due;clearTimeout(syncTimer);syncTimer=setTimeout(pushNow,ms)}
+// Push soon after a game finishes; otherwise batch in-progress guesses.
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&pendingPush&&authUser){pushNow()}});
 const _saveStore=saveStore;
-saveStore=function(st){_saveStore(st);scheduleSync()};
+saveStore=function(st){
+  const before=applyingRemote?0:doneCount((()=>{try{return JSON.parse(localStorage.getItem(DG.key)||"{}").days}catch(e){return {}}})());
+  _saveStore(st);
+  if(applyingRemote||!authUser)return;
+  scheduleSync(doneCount(st.days)>before?1500:20000);
+};
 function renderAccount(){
   const on=!!window.DTAuth;
-  $("#acct").hidden=!on;$("#privacyNote").hidden=!on;
+  $("#acct").hidden=!on;
   $("#introAcct").hidden=!on||!!authUser;
   if(!on)return;
   $("#acctOut").hidden=!!authUser;$("#acctIn").hidden=!authUser;

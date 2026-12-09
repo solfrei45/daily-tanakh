@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Send feedback · Daily Tanakh</title>
+<meta name="description" content="Report a mistake or suggest an improvement to Daily Tanakh.">
+<meta name="theme-color" content="#ECE6E3">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Crimson+Pro:wght@400;500;600&family=Frank+Ruhl+Libre:wght@500&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem("dt-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<style>
+:root{--paper:#ECE6E3;--card:#F6F2F0;--ink:#1F1B18;--title:#000;--muted:#6A615B;--line:#D5CCC6;--gold:#8A6722;--gold-bright:#B38A3A;--bad:#9A3B2E;
+  --display:"Marcellus","Optima",serif;--body:"Crimson Pro","Iowan Old Style",Georgia,serif;--heb:"Frank Ruhl Libre","Times New Roman",serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1A1715;--card:#231F1C;--ink:#EEE7E1;--title:#F7F1EA;--muted:#A79B91;--line:#3A332E;--gold:#D3AD5C;--gold-bright:#D3AD5C;--bad:#E08B7C;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1A1715;--card:#231F1C;--ink:#EEE7E1;--title:#F7F1EA;--muted:#A79B91;--line:#3A332E;--gold:#D3AD5C;--gold-bright:#D3AD5C;--bad:#E08B7C;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:18px;line-height:1.6;-webkit-font-smoothing:antialiased}
+main{max-width:620px;margin:0 auto;padding:24px 18px 64px}
+.top{display:flex;justify-content:center;border-bottom:1.5px solid var(--ink);padding-bottom:10px;margin-bottom:24px}
+.brand{display:flex;flex-direction:column;align-items:center;font-family:var(--display);font-size:24px;line-height:1;letter-spacing:.06em;text-transform:uppercase;color:var(--title);text-decoration:none}
+.brand span{font-family:var(--heb);font-size:15px;letter-spacing:0;text-transform:none;color:var(--gold-bright);margin-bottom:4px;font-weight:500}
+h1{font-family:var(--display);font-weight:400;font-size:32px;line-height:1.15;margin:0 0 6px;color:var(--title)}
+h2{font-family:var(--display);font-weight:400;font-size:21px;margin:28px 0 6px;color:var(--title)}
+p,ul{margin:0 0 12px}
+ul{padding-left:22px} li{margin-bottom:6px}
+a{color:var(--gold)}
+.sub{color:var(--muted)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+label .opt{font-weight:400;color:var(--muted)}
+input,select,textarea{width:100%;font:inherit;font-size:17px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
+textarea{min-height:150px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn{font:inherit;font-size:18px;font-weight:600;border:0;border-radius:12px;padding:12px 22px;background:var(--ink);color:var(--paper);cursor:pointer;margin-top:18px}
+.btn[disabled]{opacity:.6;cursor:default}
+.hide{position:absolute;left:-9999px}
+.err{color:var(--bad);margin-top:12px}
+.back{margin-top:28px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><a class="brand" href="/"><span lang="he">תנ״ך יומי</span>Daily Tanakh</a></header>
+<h1>Send feedback</h1>
+<p class="sub">Found a mistake in a clue, have a character to suggest, or something isn’t working? Let us know.</p>
+<div class="panel" id="formPanel">
+<form name="feedback" method="POST" action="/feedback.html?sent=1" data-netlify="true" netlify-honeypot="company" id="fb">
+  <input type="hidden" name="form-name" value="feedback">
+  <p class="hide"><label>Leave this empty <input name="company" tabindex="-1" autocomplete="off"></label></p>
+  <label for="topic">What’s it about?</label>
+  <select id="topic" name="topic">
+    <option value="mistake">A mistake in a character or clue</option>
+    <option value="suggestion">A suggestion or new character</option>
+    <option value="problem">Something isn’t working</option>
+    <option value="delete">Delete my account data</option>
+    <option value="other">Something else</option>
+  </select>
+  <label for="message">Your message</label>
+  <textarea id="message" name="message" required maxlength="4000" placeholder="For a mistake, tell us the date or character and what’s wrong."></textarea>
+  <label for="email">Your email <span class="opt">(optional, only if you’d like a reply)</span></label>
+  <input id="email" name="email" type="email" autocomplete="email" maxlength="200">
+  <p class="sub" id="delNote" hidden style="margin-top:10px">For deletion, enter the email address you signed in with so we can find your account.</p>
+  <button class="btn" type="submit" id="send">Send feedback</button>
+  <p class="err" id="err" role="alert" hidden></p>
+</form>
+</div>
+<div class="panel" id="thanks" hidden>
+  <h2 style="margin-top:0">Thanks, your feedback was sent</h2>
+  <p>We read every message. If you left your email, you may hear back.</p>
+</div>
+<p class="back"><a href="/">Back to the game</a></p>
+</main>
+<script>
+const q=new URLSearchParams(location.search),topic=document.getElementById("topic"),email=document.getElementById("email"),delNote=document.getElementById("delNote");
+function showThanks(){document.getElementById("formPanel").hidden=true;document.getElementById("thanks").hidden=false}
+if(q.get("sent"))showThanks();
+if(q.get("topic")&&[...topic.options].some(o=>o.value===q.get("topic")))topic.value=q.get("topic");
+function syncTopic(){const d=topic.value==="delete";delNote.hidden=!d;email.required=d}
+topic.addEventListener("change",syncTopic);syncTopic();
+document.getElementById("fb").addEventListener("submit",async e=>{
+  e.preventDefault();const f=e.target,btn=document.getElementById("send"),err=document.getElementById("err");
+  err.hidden=true;btn.disabled=true;btn.textContent="Sending…";
+  try{
+    const r=await fetch("/",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(new FormData(f)).toString()});
+    if(!r.ok)throw new Error(r.status);
+    showThanks();
+  }catch(x){err.textContent="Your feedback didn’t send. Check your connection and try again.";err.hidden=false;btn.disabled=false;btn.textContent="Send feedback"}
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · Daily Tanakh</title>
+<meta name="description" content="What Daily Tanakh stores and how to delete it.">
+<meta name="theme-color" content="#ECE6E3">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Crimson+Pro:wght@400;500;600&family=Frank+Ruhl+Libre:wght@500&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem("dt-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<style>
+:root{--paper:#ECE6E3;--card:#F6F2F0;--ink:#1F1B18;--title:#000;--muted:#6A615B;--line:#D5CCC6;--gold:#8A6722;--gold-bright:#B38A3A;--bad:#9A3B2E;
+  --display:"Marcellus","Optima",serif;--body:"Crimson Pro","Iowan Old Style",Georgia,serif;--heb:"Frank Ruhl Libre","Times New Roman",serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1A1715;--card:#231F1C;--ink:#EEE7E1;--title:#F7F1EA;--muted:#A79B91;--line:#3A332E;--gold:#D3AD5C;--gold-bright:#D3AD5C;--bad:#E08B7C;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1A1715;--card:#231F1C;--ink:#EEE7E1;--title:#F7F1EA;--muted:#A79B91;--line:#3A332E;--gold:#D3AD5C;--gold-bright:#D3AD5C;--bad:#E08B7C;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:18px;line-height:1.6;-webkit-font-smoothing:antialiased}
+main{max-width:620px;margin:0 auto;padding:24px 18px 64px}
+.top{display:flex;justify-content:center;border-bottom:1.5px solid var(--ink);padding-bottom:10px;margin-bottom:24px}
+.brand{display:flex;flex-direction:column;align-items:center;font-family:var(--display);font-size:24px;line-height:1;letter-spacing:.06em;text-transform:uppercase;color:var(--title);text-decoration:none}
+.brand span{font-family:var(--heb);font-size:15px;letter-spacing:0;text-transform:none;color:var(--gold-bright);margin-bottom:4px;font-weight:500}
+h1{font-family:var(--display);font-weight:400;font-size:32px;line-height:1.15;margin:0 0 6px;color:var(--title)}
+h2{font-family:var(--display);font-weight:400;font-size:21px;margin:28px 0 6px;color:var(--title)}
+p,ul{margin:0 0 12px}
+ul{padding-left:22px} li{margin-bottom:6px}
+a{color:var(--gold)}
+.sub{color:var(--muted)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+label .opt{font-weight:400;color:var(--muted)}
+input,select,textarea{width:100%;font:inherit;font-size:17px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
+textarea{min-height:150px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn{font:inherit;font-size:18px;font-weight:600;border:0;border-radius:12px;padding:12px 22px;background:var(--ink);color:var(--paper);cursor:pointer;margin-top:18px}
+.btn[disabled]{opacity:.6;cursor:default}
+.hide{position:absolute;left:-9999px}
+.err{color:var(--bad);margin-top:12px}
+.back{margin-top:28px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><a class="brand" href="/"><span lang="he">תנ״ך יומי</span>Daily Tanakh</a></header>
+<h1>Privacy</h1>
+<p class="sub">Last updated December 9, 2026</p>
+<p>Daily Tanakh is a free game. It stores as little about you as it can, and nothing is sold or used for ads.</p>
+
+<h2>If you play without signing in</h2>
+<p>Your game history, stats and light or dark setting are saved only in this browser on this device. They aren’t sent to us. Clearing your browser’s data for this site erases them.</p>
+
+<h2>If you sign in with Google</h2>
+<p>Signing in is optional. It lets your stats follow you to other devices. When you sign in, we store:</p>
+<ul>
+  <li>Your Google account’s email address and name, which Google shares when you sign in.</li>
+  <li>Your daily game results: the date, your guesses, which hints you used, and whether you solved it.</li>
+</ul>
+<p>We use this only to show your stats on any device you sign in on, and so the person who runs the site can see how many people play and how the puzzles are going. It isn’t shared with anyone else. We never see or store your Google password.</p>
+
+<h2>Feedback you send</h2>
+<p>If you use the feedback form, we keep what you write and, if you include it, your email address, so we can read it and reply.</p>
+
+<h2>Services the site uses</h2>
+<ul>
+  <li><b>Netlify</b> hosts the site, handles sign-in, and stores synced results and feedback. Like any web host, it processes basic request information such as your IP address to deliver the site.</li>
+  <li><b>Google</b> handles the sign-in screen if you choose to sign in, and serves the site’s fonts.</li>
+  <li><b>Sefaria</b> opens when you follow a verse link. Their own privacy policy applies there.</li>
+</ul>
+
+<h2>Cookies</h2>
+<p>The site sets a cookie only when you sign in, to keep you signed in. There are no advertising or tracking cookies.</p>
+
+<h2>Deleting your data</h2>
+<p>To delete your account and synced results, <a href="/feedback.html?topic=delete">send a deletion request</a> and include the email address you signed in with. To remove the results saved on a device, clear your browser’s data for this site.</p>
+
+<h2>Questions</h2>
+<p>Use the <a href="/feedback.html">feedback form</a> for any question about your data.</p>
+<p class="back"><a href="/">Back to the game</a></p>
+</main>
+</body>
+</html>
