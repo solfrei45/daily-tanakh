@@ -5,15 +5,38 @@ import { getStore } from '@netlify/blobs'
 import { mergeDays } from '../../lib/merge.mjs'
 
 const json = (body, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'private, no-store', 'netlify-cdn-cache-control': 'no-store' } })
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json', 'cache-control': 'private, no-store', 'netlify-cdn-cache-control': 'no-store' },
+  })
 
-export default async (req) => {
-  const user = await getUser()
-  if (!user) return json({ error: 'Sign in to sync your stats.' }, 401)
+const STORE = 'daily-tanakh-players'
 
-  const store = getStore({ name: 'daily-tanakh-players', consistency: 'strong' })
+// Strong consistency means a phone sees a laptop's save right away. If this
+// environment can't provide it, fall back to the default store rather than failing.
+async function openStore(key) {
+  try {
+    const strong = getStore({ name: STORE, consistency: 'strong' })
+    return { store: strong, saved: await strong.get(key, { type: 'json' }) }
+  } catch (err) {
+    console.warn('Strong-consistency read failed, using default store:', err && err.message)
+    const store = getStore(STORE)
+    return { store, saved: await store.get(key, { type: 'json' }) }
+  }
+}
+
+async function handle(req) {
+  let user = null
+  try {
+    user = await getUser()
+  } catch (err) {
+    console.error('getUser failed:', err)
+  }
+  if (!user || !user.id) return json({ error: 'Sign in to sync your stats.' }, 401)
+
   const key = `user/${user.id}`
-  const saved = (await store.get(key, { type: 'json' })) || { days: {} }
+  const { store, saved: savedRaw } = await openStore(key)
+  const saved = savedRaw || { days: {} }
 
   if (req.method === 'GET') return json({ days: saved.days || {} })
 
@@ -32,6 +55,16 @@ export default async (req) => {
   }
 
   return json({ error: 'Method not allowed.' }, 405)
+}
+
+export default async (req) => {
+  try {
+    return await handle(req)
+  } catch (err) {
+    console.error('stats function failed:', err)
+    const msg = String((err && (err.name ? err.name + ': ' : '') + err.message) || err).slice(0, 200)
+    return json({ error: `Server error: ${msg}` }, 500)
+  }
 }
 
 export const config = { path: '/api/stats' }
