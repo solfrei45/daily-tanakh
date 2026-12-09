@@ -1134,6 +1134,7 @@ function syncIfStale(){if(authUser&&Date.now()-lastSyncTry>10000)syncNow()}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncIfStale()});
 window.addEventListener("focus",syncIfStale);
 window.addEventListener("pageshow",e=>{if(e.persisted)syncIfStale()});
+setInterval(()=>{if(document.visibilityState==="visible"&&Date.now()-lastSyncTry>60000)syncIfStale()},15000);
 function scheduleSync(){if(!authUser||applyingRemote)return;clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,1200)}
 const _saveStore=saveStore;
 saveStore=function(st){_saveStore(st);scheduleSync()};
