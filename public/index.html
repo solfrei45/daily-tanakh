@@ -1050,6 +1050,7 @@ function fillStats(p,s){
   $("#"+p+"BestSolve").textContent=bestSolve?bestSolve:"–";
 }
 function renderStatsPage(){
+  setTimeout(syncIfStale,0);
   const st=loadStore(),s=st.stats||{},today=st.days[todayStr()];
   fillStats("st",s);fillDist("stDist",s,today&&today.done?(today.won?String(usedOf(today)):"X"):null);
   $("#stToday").textContent=!today||!today.guesses.length?"You haven’t played today’s game yet.":!today.done?`Today’s game is in progress: ${usedOf(today)} of ${DG.max} guesses used.`:today.won?`Today you solved it in ${usedOf(today)} guess${usedOf(today)===1?"":"es"}.`:"Today’s character got away. Try again tomorrow.";
@@ -1092,21 +1093,41 @@ function applyRemote(days){
   return st;
 }
 async function api(method,body){
-  const r=await fetch("/api/stats",{method,credentials:"same-origin",headers:body?{"content-type":"application/json"}:{},body:body?JSON.stringify(body):undefined});
+  const r=await fetch("/api/stats",{method,cache:"no-store",credentials:"same-origin",headers:body?{"content-type":"application/json"}:{},body:body?JSON.stringify(body):undefined});
   if(r.status===401){authUser=null;renderAccount();throw new Error("signed-out")}
-  if(!r.ok)throw new Error("http "+r.status);
+  if(!r.ok){let m="error "+r.status;try{const j=await r.json();if(j&&j.error)m=j.error}catch(e){}throw new Error(m)}
   return r.json();
 }
 function setSync(t){const el=$("#syncState");if(el)el.textContent=t}
-async function syncNow(){
+let syncing=null,lastSyncTry=0;
+function refreshView(){
+  if(!$("#v-stats").hidden){const st=loadStore(),s=st.stats||{},today=st.days[todayStr()];fillStats("st",s);fillDist("stDist",s,today&&today.done?(today.won?String(usedOf(today)):"X"):null);
+    $("#stToday").textContent=!today||!today.guesses.length?"You haven’t played today’s game yet.":!today.done?`Today’s game is in progress: ${usedOf(today)} of ${DG.max} guesses used.`:today.won?`Today you solved it in ${usedOf(today)} guess${usedOf(today)===1?"":"es"}.`:"Today’s character got away. Try again tomorrow.";
+    $("#stPlay").textContent=today&&today.done?"See today’s result":today&&today.guesses.length?"Continue today’s game":"Play today’s game"}
+  else if(!$("#v-intro").hidden){const today=loadStore().days[todayStr()];$("#playBtn").textContent=today&&today.done?"See today’s result":today&&today.guesses.length?"Continue today’s game":"Play today’s game"}
+  else if(dg&&dg.mode==="daily"&&!$("#v-daily").hidden&&!dg.done){const t=loadStore().days[dg.date];if(t&&(t.done||usedOf(t)>dg.guesses.length+3*dg.hints.length))openDaily()}
+}
+function syncNow(){if(syncing)return syncing;syncing=doSync().finally(()=>{syncing=null});return syncing}
+async function doSync(){
   if(!authUser)return;
+  lastSyncTry=Date.now();
   setSync("Syncing…");$("#acctErr").hidden=true;
   try{
     const down=await api("GET");applyRemote(down.days);
     const up=await api("PUT",{days:loadStore().days});applyRemote(up.days);
-    lastSync=new Date();setSync(`Synced at ${lastSync.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}.`);
-  }catch(e){if(e.message!=="signed-out"){setSync("");const er=$("#acctErr");er.textContent="Couldn’t sync just now. Your stats are still saved on this device, and they’ll sync next time.";er.hidden=false}}
+    refreshView();
+    const n=Object.values(loadStore().days).filter(d=>d&&d.done).length;
+    lastSync=new Date();setSync(`${n} game${n===1?"":"s"} synced at ${lastSync.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}.`);
+  }catch(e){
+    setSync("");const er=$("#acctErr");
+    er.textContent=e.message==="signed-out"?"Your sign-in has expired. Sign in again to sync your stats.":`Couldn’t sync just now (${e.message}). Your stats are still saved on this device and will sync next time.`;
+    er.hidden=false;
+  }
 }
+function syncIfStale(){if(authUser&&Date.now()-lastSyncTry>10000)syncNow()}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncIfStale()});
+window.addEventListener("focus",syncIfStale);
+window.addEventListener("pageshow",e=>{if(e.persisted)syncIfStale()});
 function scheduleSync(){if(!authUser||applyingRemote)return;clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,1200)}
 const _saveStore=saveStore;
 saveStore=function(st){_saveStore(st);scheduleSync()};

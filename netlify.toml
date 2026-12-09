@@ -10,7 +10,18 @@
   node_bundler = "esbuild"
 
 # Never cache the page or the sign-in script, so updates reach players right away.
+# (Kept off /api/* so the stats function's own no-store header always wins.)
 [[headers]]
-  for = "/*"
+  for = "/"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/auth.js"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"

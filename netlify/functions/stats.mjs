@@ -5,7 +5,7 @@ import { getStore } from '@netlify/blobs'
 import { mergeDays } from '../../lib/merge.mjs'
 
 const json = (body, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'private, no-store', 'netlify-cdn-cache-control': 'no-store' } })
 
 export default async (req) => {
   const user = await getUser()
@@ -18,7 +18,9 @@ export default async (req) => {
   if (req.method === 'GET') return json({ days: saved.days || {} })
 
   if (req.method === 'PUT') {
-    try { verifyRequestOrigin(req) } catch { return json({ error: 'Request blocked.' }, 403) }
+    const host = req.headers.get('x-forwarded-host') || req.headers.get('host')
+    const allowedOrigins = [new URL(req.url).origin, host && `https://${host}`].filter(Boolean)
+    try { verifyRequestOrigin(req, { allowedOrigins }) } catch { return json({ error: 'Request blocked.' }, 403) }
     const text = await req.text()
     if (text.length > 400000) return json({ error: 'Too much data.' }, 413)
     let body
