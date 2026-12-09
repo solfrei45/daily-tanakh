@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Tanakh</title>
+<meta name="description" content="Daily Tanakh: guess the Tanakh character of the day in twenty tries, with hints.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Crimson+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Frank+Ruhl+Libre:wght@400;500;700&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem("dt-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<script src="auth.js" defer></script>
+<style>
+:root{
+  /* Layout: one narrow column; builder → deck of swipeable cards → results. Techelet blue on cool paper. */
+  --paper:#F4F5F7; --card:#FFFFFF; --ink:#1B2130; --muted:#5E6677; --line:#E1E4EA;
+  --accent:#2A4A96; --accent-soft:#E8EDF8; --on-accent:#FFFFFF;
+  --good:#2C7550; --good-soft:#E3F1E9; --bad:#AE3F35; --bad-soft:#F7E6E3; --near:#8A5A00; --near-soft:#F7ECD2;
+  --display:"Instrument Serif", Georgia, serif; --body:"Figtree", system-ui, sans-serif; --heb:"Frank Ruhl Libre", "Times New Roman", serif;
+  --r:14px; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#11141A; --card:#1A1E27; --ink:#E8EBF1; --muted:#9BA3B4; --line:#2A303C;
+  --accent:#93ACEE; --accent-soft:#1F2942; --on-accent:#0F1420;
+  --good:#6FC79C; --good-soft:#16301F; --bad:#EE8D83; --bad-soft:#3A201D; --near:#E8C36A; --near-soft:#3A2F14; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --paper:#11141A; --card:#1A1E27; --ink:#E8EBF1; --muted:#9BA3B4; --line:#2A303C;
+  --accent:#93ACEE; --accent-soft:#1F2942; --on-accent:#0F1420;
+  --good:#6FC79C; --good-soft:#16301F; --bad:#EE8D83; --bad-soft:#3A201D; --near:#E8C36A; --near-soft:#3A2F14; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+main{max-width:620px;margin:0 auto;padding:28px 18px 64px}
+h1,h2,h3{font-weight:400;margin:0;text-wrap:balance}
+h1{font-family:var(--display);font-size:42px;line-height:1.05;letter-spacing:-.01em}
+h2{font-family:var(--display);font-size:28px;line-height:1.15}
+h3{font-size:15px;font-weight:600}
+p{margin:0}
+.acts{display:grid;gap:12px;margin-top:26px}
+.act{display:flex;align-items:center;gap:16px;padding:20px 18px;background:var(--card);border:1px solid var(--line);border-radius:18px;color:var(--ink);text-decoration:none;transition:border-color .15s,transform .15s}
+a.act:hover{border-color:var(--accent)}
+a.act:active{transform:scale(.99)}
+.act-icon{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);flex:none}
+.act-body{flex:1;min-width:0}
+.act-body strong{display:block;font-family:var(--display);font-weight:400;font-size:24px;line-height:1.15}
+.act-body em{display:block;font-style:normal;color:var(--muted);font-size:14px;margin-top:4px}
+.act .go{color:var(--muted);flex:none}
+.act.soon{opacity:.75}
+.act.soon .act-icon{background:var(--line);color:var(--muted)}
+.badge{font-size:12px;font-weight:600;color:var(--muted);background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:4px 10px;flex:none;white-space:nowrap}
+.back{display:inline-block;font-size:14px;color:var(--accent);text-decoration:none;margin-bottom:14px}
+.lede{color:var(--muted);margin-top:8px;max-width:52ch}
+.heb{font-family:var(--heb);direction:rtl}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible+label{outline:2px solid var(--accent);outline-offset:2px}
+.section{margin-top:30px}
+.section-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}
+.hint{font-size:13px;color:var(--muted)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;border-radius:9px;padding:9px 6px;font-size:14px;font-weight:500;color:var(--muted);display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.seg button .heb{font-size:13px;font-weight:400;margin-top:2px}
+.seg button[aria-selected="true"]{background:var(--accent-soft);color:var(--accent)}
+.panel{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.book{background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+.book-row{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.check{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--line);display:grid;place-items:center;flex:none;background:var(--card);padding:0}
+.check svg{opacity:0}
+.check[data-state="all"]{background:var(--accent);border-color:var(--accent)}
+.check[data-state="all"] svg{opacity:1;stroke:var(--on-accent)}
+.check[data-state="some"]{border-color:var(--accent)}
+.check[data-state="some"]::after{content:"";width:10px;height:2px;border-radius:2px;background:var(--accent)}
+.book-name{flex:1;display:flex;align-items:baseline;justify-content:space-between;gap:10px;border:0;background:transparent;padding:0;text-align:left}
+.book-name .en{font-weight:500}
+.book-name .heb{color:var(--muted);font-size:16px}
+.chev{border:0;background:transparent;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--muted);flex:none}
+.chev svg{transition:transform .2s}
+.book.open .chev svg{transform:rotate(180deg)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 14px 14px}
+.book:not(.open) .chips{display:none}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px;display:inline-flex;gap:8px;align-items:baseline}
+.chip .heb{font-size:14px;color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.chip[aria-pressed="true"] .heb{color:var(--on-accent);opacity:.85}
+.grid-books{display:flex;flex-wrap:wrap;gap:8px}
+.types{display:grid;gap:10px}
+.type{display:flex;gap:14px;align-items:flex-start;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.type[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.type .check{margin-top:2px}
+.type[aria-pressed="true"] .check{background:var(--accent);border-color:var(--accent)}
+.type[aria-pressed="true"] .check svg{opacity:1;stroke:var(--on-accent)}
+.type strong{display:block;font-weight:600}
+.type em{display:block;font-style:normal;color:var(--muted);font-size:14px;margin-top:2px}
+.count{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.custom-row{display:flex;align-items:center;gap:10px;margin-top:10px}
+.custom-row input{width:96px;font:inherit;font-size:16px;font-variant-numeric:tabular-nums;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.custom-row input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.custom-row input[aria-invalid="true"]{border-color:var(--bad)}
+.count button{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 0;font-weight:500;font-variant-numeric:tabular-nums}
+.count button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.diffs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.diff{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:3px}
+.diff strong{font-weight:600;font-size:15px}
+.diff strong.heb{font-family:var(--heb);font-weight:500;font-size:18px;line-height:1.2;text-align:left}
+.diff em{font-style:normal;font-size:13px;color:var(--muted);line-height:1.4}
+.diff[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}
+.summary{margin-top:28px;padding:16px;border-radius:var(--r);background:var(--card);border:1px solid var(--line)}
+.summary .sel{font-size:14px;color:var(--muted);margin-top:4px}
+.actions{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.btn{border-radius:12px;padding:14px 18px;font-weight:600;border:1px solid var(--line);background:var(--card);text-align:center}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.quiet{border-color:transparent;background:transparent;color:var(--accent);padding:10px}
+.err{color:var(--bad);font-size:14px;margin-top:10px}
+.note{font-size:13px;color:var(--muted);margin-top:22px;text-align:center}
+[hidden]{display:none!important}
+
+/* Loading */
+.loading{min-height:60vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+.scroll{width:68px;height:68px;border-radius:50%;border:3px solid var(--accent-soft);border-top-color:var(--accent);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Quiz deck */
+.qtop{display:flex;align-items:center;gap:12px}
+.qtop .x{border:0;background:transparent;color:var(--muted);font-size:14px;padding:6px 0}
+.bar{flex:1;height:6px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:6px;transition:width .3s}
+.qcount{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:52px;text-align:right}
+.deck{position:relative;margin-top:22px;min-height:470px}
+.ghost{position:absolute;inset:14px 14px auto;height:440px;background:var(--card);border:1px solid var(--line);border-radius:22px;transform:translateY(12px) scale(.96);opacity:.7}
+.qcard{position:relative;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 20px 20px;touch-action:pan-y;user-select:none;-webkit-user-select:none;will-change:transform;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .28s}
+.tag{display:inline-flex;gap:8px;align-items:center;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:4px 10px}
+.where{font-size:13px;color:var(--muted);margin-top:14px}
+.qtext{font-size:20px;line-height:1.45;margin-top:6px;text-wrap:pretty}
+.qtext q{font-family:var(--display);font-size:24px;line-height:1.3;display:block;quotes:"“" "”"}
+.qask{display:block;font-size:15px;color:var(--muted);margin-top:8px}
+.opts{display:grid;gap:10px;margin-top:20px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;min-height:52px;font-size:16px}
+.opt .k{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--muted);border:1px solid var(--line);flex:none}
+.opt[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.opt[aria-pressed="true"] .k{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px}
+.arrow{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
+.arrow:disabled{opacity:.35;cursor:default}
+.swipe-hint{font-size:13px;color:var(--muted)}
+
+/* Results */
+.hero{display:flex;gap:20px;align-items:center;margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px}
+.ring{position:relative;width:118px;height:118px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.ring .val b{font-family:var(--display);font-weight:400;font-size:38px;line-height:1}
+.ring .val span{font-size:13px;color:var(--muted)}
+.verdict h2{font-size:26px}
+.verdict p{color:var(--muted);margin-top:6px;font-size:15px}
+.diag{margin-top:16px;display:grid;gap:12px}
+.panelc{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.panelc h3{margin-bottom:12px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;margin-top:10px}
+.row:first-of-type{margin-top:0}
+.row .lbl{font-size:15px}
+.row .num{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.row .track{grid-column:1/-1;height:8px;border-radius:8px;background:var(--line);overflow:hidden}
+.row .track i{display:block;height:100%;border-radius:8px}
+.insight{font-size:15px;line-height:1.6}
+.insight b{font-weight:600}
+.review{display:grid;gap:10px;margin-top:12px}
+.rv{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;border-left:4px solid var(--good)}
+.rv.miss{border-left-color:var(--bad)}
+.rv .top{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted)}
+.rv .top a{color:var(--accent);text-decoration:none}
+.rv .q{margin-top:6px;font-size:16px}
+.rv .a{margin-top:8px;font-size:14px;display:grid;gap:3px}
+.rv .a .y{color:var(--bad)}
+.rv .a .c{color:var(--good)}
+.rv .src{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:14px;font-weight:500;color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+.rv .ex{margin-top:8px;font-size:14px;color:var(--muted)}
+.filter{display:flex;gap:8px;margin-top:12px}
+.filter button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px}
+.filter button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+
+/* Daily game */
+.modes{margin-top:16px;grid-template-columns:repeat(2,1fr)}
+.modes a{border-radius:9px;padding:10px 6px;font-size:14px;font-weight:500;color:var(--muted);text-align:center;text-decoration:none}
+.modes a[aria-selected="true"]{background:var(--accent-soft);color:var(--accent)}
+.topbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 10px 10px 14px;margin-bottom:18px}
+.nextd{flex:1;min-width:180px;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.nextd b{color:var(--ink);font-weight:600}
+.btn.small{padding:9px 14px;font-size:14px;text-decoration:none}
+.modes button{border:0;background:transparent;border-radius:9px;padding:10px 6px;font-size:14px;font-weight:500;color:var(--muted)}
+.modes button[aria-selected="true"]{background:var(--accent-soft);color:var(--accent)}
+.nextd-top{margin-top:12px;flex:none}
+.pctl{display:flex;gap:8px;margin-top:10px}
+.pctl .btn{flex:1}
+.stats.stats3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.act-body .cdl{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;color:var(--accent);font-weight:500}
+.tile .arr{margin-left:3px;font-size:15px}
+.arrk{font-size:13px;color:var(--ink);font-weight:700}
+.mini i.marr{font-style:normal;font-size:12px;line-height:18px;text-align:center;color:var(--ink);font-weight:700}
+.mini i.marr.hit,.mini i.marr.near{color:var(--paper)}
+.intro{margin-top:14px;display:grid;gap:12px;font-size:16px;line-height:1.65;max-width:62ch}
+.intro strong{font-weight:600}
+.intro .example{margin:2px 0}
+#v-daily .dnum{margin-top:22px}
+.topnav{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding-bottom:10px;margin-bottom:22px;border-bottom:1.5px solid var(--ink)}
+.brand{border:0;background:transparent;cursor:pointer;padding:0;font-family:var(--display);font-size:34px;line-height:1.1;text-align:center;color:var(--ink);text-decoration:none;letter-spacing:-.01em}
+.navicon{border:0;background:transparent;cursor:pointer;padding:0;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--ink)}
+.navicon:hover{background:var(--accent-soft);color:var(--accent)}
+.navicon[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+.btn.big{padding:16px 18px;font-size:17px}
+a.btn{text-decoration:none;display:block}
+.center{justify-content:center;text-align:center}
+.nextd.center{margin-top:16px}
+.pagetitle{font-family:var(--display);font-size:32px;font-weight:400;margin:0 0 14px}
+#v-intro .intro{margin-top:0}
+#v-daily .dnum{margin-top:0}
+.stats.stats5{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:16px}
+.stats5 span{display:block}
+.note a{color:var(--accent)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+.dnum{font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--accent);margin-top:6px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:16px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.legend i.hit,.mini i.hit{background:var(--good)} .legend i.near,.mini i.near{background:var(--near-edge)} .legend i.miss,.mini i.miss{background:var(--line)}
+.gform{position:relative;margin-top:18px}
+.gwrap{display:flex;gap:8px}
+.gwrap input{flex:1;min-width:0;font:inherit;font-size:16px;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.gwrap input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.gwrap .btn{padding:12px 18px}
+.sugs{position:absolute;left:0;right:0;top:54px;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 8px 24px rgba(15,20,35,.12)}
+.sug{display:block;width:100%;text-align:left;border:0;background:transparent;padding:11px 14px;font-size:15px;border-bottom:1px solid var(--line)}
+.sug:last-child{border-bottom:0}
+.sug.on,.sug:hover{background:var(--accent-soft)}
+.dmeta{display:flex;align-items:center;gap:12px;margin-top:20px;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.dmeta span{min-width:96px}
+.known{margin-top:14px}
+.krow{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.krow:first-child{border-top:0;padding-top:0}
+.kl{color:var(--muted);font-size:13px}
+.kv b{font-weight:600;color:var(--good)}
+.board{display:grid;gap:10px;margin-top:14px}
+.grow{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.gname{font-weight:600;display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.gi{width:22px;height:22px;border-radius:50%;background:var(--paper);border:1px solid var(--line);font-size:12px;display:grid;place-items:center;color:var(--muted);font-variant-numeric:tabular-nums}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tile{border-radius:10px;padding:8px 6px;text-align:center;background:var(--paper);border:1px solid var(--line);display:flex;flex-direction:column;gap:2px;min-height:58px;justify-content:center}
+.tile .tl{font-size:11px;color:var(--muted);letter-spacing:.02em}
+.tile .tv{font-size:13px;font-weight:600;line-height:1.25;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
+.tile.hit{background:var(--good-soft);border-color:var(--good)} .tile.hit .tv,.tile.hit .tl{color:var(--good)}
+.tile.near{background:var(--near-soft);border-color:var(--near-edge)} .tile.near .tv,.tile.near .tl{color:var(--near)}
+.board .grow:first-child{animation:pop .35s ease}
+@keyframes pop{from{transform:translateY(-6px);opacity:.3}to{transform:none;opacity:1}}
+.how{margin-top:18px;font-size:14px;color:var(--muted)}
+.how ul{margin:8px 0;padding-left:18px;display:grid;gap:4px}
+.how b{color:var(--ink);font-weight:600}
+.reveal{align-items:flex-start}
+.bignum{width:118px;height:118px;border-radius:50%;border:10px solid var(--accent-soft);display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none}
+.bignum b{font-family:var(--display);font-weight:400;font-size:44px;line-height:1;color:var(--accent)}
+.bignum span{font-size:11px;color:var(--muted);text-align:center;line-height:1.2;margin-top:2px}
+.who h2{font-size:30px;margin-top:2px}
+.rdesc{margin-top:6px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin-top:12px;font-size:14px}
+.facts div{display:flex;flex-direction:column}
+.src{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-size:14px;font-weight:500;color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+.step{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;margin-top:10px;font-size:15px}
+.step:first-child{margin-top:0}
+.step .sv{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.step.got .sv{color:var(--good)}
+.step .track{grid-column:1/-1;height:8px;border-radius:8px;background:var(--line);overflow:hidden}
+.step .track i{display:block;height:100%;background:var(--good);border-radius:8px}
+.minis{display:grid;gap:6px}
+.mini{display:flex;align-items:center;gap:4px;font-size:14px}
+.mini i{width:16px;height:16px;border-radius:4px;display:inline-block;flex:none}
+.mini span{margin-left:8px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+.stats b{display:block;font-family:var(--display);font-weight:400;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stats span{font-size:12px;color:var(--muted)}
+.drow{display:grid;grid-template-columns:18px minmax(0,1fr) 24px;gap:8px;align-items:center;font-size:13px;margin-top:4px;font-variant-numeric:tabular-nums}
+.dbar{height:14px;background:var(--paper);border-radius:4px;overflow:hidden}
+.dbar i{display:block;height:100%;background:var(--line);border-radius:4px}
+.dbar i.on{background:var(--accent)}
+.dbar i.me{background:var(--accent)}
+.dv{color:var(--muted);text-align:right}
+.sharetext{width:100%;font:inherit;font-size:14px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.tnum{font-variant-numeric:tabular-nums}
+@media (max-width:420px){.tile{padding:7px 4px}.tile .tl{font-size:10.5px}.tile .tv{font-size:12px}.stats b{font-size:24px}}
+
+/* ===== Bible-edition theme: stone paper, black chiselled capitals, ochre gold (after the Koren cover) ===== */
+:root{
+  --paper:#ECE6E3; --card:#F6F2F0; --ink:#1F1B18; --title:#000; --muted:#6A615B; --line:#D5CCC6;
+  --gold:#8A6722; --gold-bright:#B38A3A; --accent:#8A6722; --accent-soft:#E4D9C8; --on-accent:#F6F2F0;
+  --good:#55702F; --good-soft:#DFE5D2; --near:#7E5A18; --near-soft:#EFDFBC; --near-edge:#C39A40;
+  --miss:#E0D8D2; --bad:#9E3A2E;
+  --display:"Marcellus", "Optima", "Candara", serif; --body:"Crimson Pro", "Iowan Old Style", Georgia, serif; --heb:"Frank Ruhl Libre", "Times New Roman", serif;
+  --r:10px; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#1A1715; --card:#231F1C; --ink:#EEE7E1; --title:#F7F1EA; --muted:#A79B91; --line:#3A332E;
+  --gold:#D3AD5C; --gold-bright:#D3AD5C; --accent:#D3AD5C; --accent-soft:#3A2F1E; --on-accent:#1A1715;
+  --good:#9AB566; --good-soft:#283219; --near:#E6C470; --near-soft:#3B3016; --near-edge:#B8903A; --miss:#2E2925; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --paper:#1A1715; --card:#231F1C; --ink:#EEE7E1; --title:#F7F1EA; --muted:#A79B91; --line:#3A332E;
+  --gold:#D3AD5C; --gold-bright:#D3AD5C; --accent:#D3AD5C; --accent-soft:#3A2F1E; --on-accent:#1A1715;
+  --good:#9AB566; --good-soft:#283219; --near:#E6C470; --near-soft:#3B3016; --near-edge:#B8903A; --miss:#2E2925; color-scheme:dark;}
+html,body{font-size:17px;line-height:1.55}
+h3{font-family:var(--display);font-weight:400;font-size:19px;letter-spacing:.01em}
+.hint,.dnum,.kl,.tile .tl,.stats span,.drow,.legend{font-family:var(--body)}
+/* masthead */
+.topnav{grid-template-columns:84px 1fr 84px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:26px}
+.brand{display:flex;flex-direction:column;align-items:center;gap:0;font-family:var(--display);font-size:24px;line-height:1;letter-spacing:.06em;text-transform:uppercase;color:var(--title)}
+.brand .bheb{font-family:var(--heb);font-size:15px;letter-spacing:0;text-transform:none;color:var(--gold-bright);margin-bottom:4px;font-weight:500}
+.navicon{color:var(--ink);border-radius:8px}
+.navicon:hover,.navicon[aria-current="page"]{background:var(--accent-soft);color:var(--ink)}
+/* cover */
+.cover{padding:6px 0 26px;margin-bottom:26px;border-bottom:1px solid var(--line)}
+.cover-heb{font-family:var(--heb);font-weight:500;font-size:40px;line-height:1.1;color:var(--gold-bright);direction:rtl;text-align:left}
+.cover-title{font-family:var(--display);font-weight:400;font-size:clamp(66px,19vw,112px);line-height:.9;letter-spacing:.005em;text-transform:uppercase;color:var(--title);margin-top:10px;display:flex;flex-direction:column}
+.cover-ed{font-family:var(--display);font-size:20px;color:var(--gold);margin-top:16px;letter-spacing:.02em}
+.cover-date{font-size:17px;color:var(--muted);margin-top:2px}
+.cover-play{margin-top:22px;padding:14px 26px;display:inline-block}
+.intro{font-size:18px;line-height:1.6;max-width:60ch}
+.intro strong{font-weight:600}
+/* surfaces */
+.panelc,.grow,.hero{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:none}
+.tile{border-radius:6px;background:var(--miss);border-color:var(--line)}
+.tile .tv{font-family:var(--body);font-size:15px;font-weight:600}
+.tile.hit{background:var(--good-soft);border-color:var(--good)}
+.gi{background:var(--paper)}
+.btn{border-radius:8px;font-family:var(--body);font-size:18px;font-weight:600;letter-spacing:.01em}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.btn.big{font-size:19px}
+.gwrap input{font-family:var(--body);font-size:18px;border-radius:8px;background:var(--card)}
+.sugs{border-radius:8px;box-shadow:0 10px 24px rgba(40,25,10,.12)}
+.sug{font-family:var(--body);font-size:17px}
+.sug.on,.sug:hover{background:var(--accent-soft)}
+.seg{border-radius:10px;background:var(--card)}
+.modes button{font-family:var(--body);font-size:16px;border-radius:7px}
+.modes button[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+.dnum{color:var(--gold);font-weight:600;letter-spacing:.01em;font-size:16px}
+.nextd b{color:var(--ink)}
+.bar i,.dbar i.on,.dbar i.me,.step .track i{background:var(--gold-bright)}
+.step.got .sv{color:var(--good)}
+.kv b{color:var(--good)}
+.bignum{border-color:var(--accent-soft)}
+.bignum b{color:var(--gold);font-family:var(--display)}
+.who h2,.pagetitle,#rTitle{font-family:var(--display);color:var(--title)}
+.stats b{font-family:var(--display);color:var(--title)}
+.src{color:var(--gold);border-color:var(--line);border-radius:999px}
+.note a{color:var(--gold)}
+.legend i.miss,.mini i.miss{background:var(--miss);border:1px solid var(--line)}
+.navleft,.navright{display:flex;align-items:center;gap:2px}
+.topnav .navicon{width:40px;height:40px}
+.topnav .brand{white-space:nowrap;font-size:clamp(18px,5.4vw,24px)}
+@media (hover:none){.navicon:hover{background:transparent}}
+.navright{justify-content:flex-end}
+.i-sun{display:none}
+.is-dark .i-sun{display:block}.is-dark .i-moon{display:none}
+.hintbox{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.hb-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
+.hb-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.hb-btn{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;padding:10px 10px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-family:var(--body);cursor:pointer;min-height:58px}
+.hb-btn .hb-l{font-size:16px;font-weight:600;line-height:1.2}
+.hb-btn .hb-s{font-size:13px;color:var(--muted);line-height:1.25}
+.hb-btn:hover:not(:disabled){border-color:var(--gold-bright)}
+.hb-btn.pending{border-color:var(--gold-bright);background:var(--accent-soft)}
+.hb-btn.pending .hb-s{color:var(--gold)}
+.hb-btn.used{background:var(--accent-soft);border-color:transparent;cursor:default}
+.hb-btn.used .hb-s{color:var(--gold);font-weight:600}
+.hb-btn:disabled:not(.used){opacity:.5;cursor:not-allowed}
+.hb-used{display:grid;gap:8px;margin-top:10px}
+.hb-used:empty{display:none}
+.hb-card{border-left:3px solid var(--gold-bright);padding:6px 0 6px 12px;border-radius:0}
+.hb-card .hb-k{font-family:var(--display);font-size:15px;color:var(--gold)}
+.hb-card p{font-size:17px;line-height:1.5;margin-top:2px}
+.hintmini{gap:8px}.hintmini b{font-weight:600;color:var(--gold)}
+#hintNote{margin-top:10px}
+@media (max-width:420px){.hb-btn{padding:9px 8px}.hb-btn .hb-l{font-size:15px}}
+.acct{margin-top:14px}
+.acct-text{font-size:17px;margin:0 0 12px}
+.acct-text b{font-weight:600;overflow-wrap:anywhere}
+.gbtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--card);border:1px solid var(--line)}
+.gbtn:hover{border-color:var(--gold-bright)}
+#syncState{margin:-4px 0 12px}
+.linkbtn{border:0;background:none;padding:0;font:inherit;color:var(--gold);text-decoration:underline;cursor:pointer}
+.intro-acct{margin-top:10px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+@media (max-width:420px){h1{font-size:36px}.qtext q{font-size:22px}.hero{flex-direction:column;text-align:center}}
+</style>
+</head>
+<body>
+<main>
+<header class="topnav">
+  <span class="navleft"><button type="button" class="navicon" data-go="intro" id="homeBtn" aria-label="About Daily Tanakh"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button></span>
+  <button type="button" class="brand" data-go="intro" aria-label="Daily Tanakh home"><span class="bheb" lang="he">תנ״ך יומי</span><span>Daily Tanakh</span></button>
+  <span class="navright"><button type="button" class="navicon" id="themeBtn" aria-label="Switch to dark mode"><svg class="i-moon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="i-sun" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button type="button" class="navicon" data-go="stats" id="statsBtn" aria-label="Your stats"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></button></span>
+</header>
+
+<!-- INTRO -->
+<section id="v-intro">
+  <h1 class="sr-only">Daily Tanakh</h1>
+  <div class="intro">
+    <p>Tanakh is full of unforgettable people: kings and prophets, shepherds and queens, heroes and villains. Daily Tanakh is a game that tests how well you really know them.</p>
+    <p>Your goal is to figure out today’s <strong>character</strong> in as few guesses as possible, with twenty tries. Every wrong guess still teaches you something. It shows whether the answer shares your guess’s book, era, role, gender and nation, and whether they’re mentioned in more or fewer verses. The more your guess has in common with the answer, the more you learn.</p>
+    <p>For example, if the answer is <strong>Esther</strong> and you guess Mordecai, you would see:</p>
+    <div class="grow example" aria-label="Example guess: Mordecai">
+      <div class="gname"><span class="gi">1</span>Mordecai</div>
+      <div class="tiles">
+        <div class="tile hit"><span class="tl">Book</span><span class="tv">Esther</span></div>
+        <div class="tile hit"><span class="tl">Era</span><span class="tv">Exile and Return</span></div>
+        <div class="tile miss"><span class="tl">Role</span><span class="tv">Official or servant</span></div>
+        <div class="tile miss"><span class="tl">Gender</span><span class="tv">Male</span></div>
+        <div class="tile hit"><span class="tl">Nation</span><span class="tv">Israelite</span></div>
+        <div class="tile near"><span class="tl">Mentions</span><span class="tv">50<span class="arr" aria-hidden="true">↓</span></span></div>
+      </div>
+    </div>
+    <p>Same book, era and nation, but a different role and gender. Esther is mentioned in a few fewer verses than Mordecai, so Mentions shows yellow with ↓. A new character arrives every day at midnight, and you can practice with random characters any time.</p>
+  </div>
+  <div class="actions" style="margin-top:22px">
+    <button type="button" class="btn primary big" data-go="daily" id="playBtn">Play today’s game</button>
+    <button type="button" class="btn" data-go="practice">Practice with a random character</button>
+  </div>
+  <p class="nextd center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Next daily character in&nbsp;<b class="cd tnum"></b></p>
+  <p class="hint center intro-acct" id="introAcct" hidden><button type="button" class="linkbtn" data-go="stats" id="introAcctBtn">Sign in with Google</button> to keep your stats on every device.</p>
+</section>
+
+<!-- DAILY GAME -->
+<section id="v-daily" hidden>
+  <h1 class="sr-only">Play Daily Tanakh</h1>
+  <p class="dnum" id="dNum"></p>
+  <div class="seg modes" role="tablist" aria-label="Game mode">
+    <button type="button" role="tab" id="mDaily" aria-selected="true">Today’s character</button>
+    <button type="button" role="tab" id="mPractice" aria-selected="false">Practice</button>
+  </div>
+  <p class="nextd nextd-top"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Next daily character in <b class="cd tnum"></b></p>
+  <div class="legend">
+    <span><i class="hit"></i>Match</span>
+    <span><i class="near"></i>Close: shares a book or role, or the next era over</span>
+    <span><i class="miss"></i>No match</span>
+    <span><b class="arrk">↑↓</b>Mentioned more or less</span>
+  </div>
+  <form id="dForm" class="gform" autocomplete="off">
+    <div class="gwrap">
+      <label for="dGuess" class="sr-only">Character name</label>
+      <input id="dGuess" type="text" placeholder="Type a name, like Miriam" aria-controls="dSug" aria-autocomplete="list">
+      <button class="btn primary" type="submit">Guess</button>
+    </div>
+    <div id="dSug" class="sugs" role="listbox" hidden></div>
+    <p class="err" id="dErr" hidden></p>
+  </form>
+  <div class="pctl" id="pCtl" hidden>
+    <button type="button" class="btn small" id="pNew">New character</button>
+    <button type="button" class="btn small" id="pReveal">Reveal answer</button>
+  </div>
+  <section class="hintbox" id="hintBox" aria-labelledby="hintTitle">
+    <div class="hb-head"><h3 id="hintTitle">Hints</h3><span class="hint" id="hintCount"></span></div>
+    <div class="hb-btns" id="hintBtns"></div>
+    <div id="hintUsed" class="hb-used"></div>
+    <p class="hint" id="hintNote" hidden></p>
+  </section>
+  <div id="dDoneBar" class="actions" hidden><button class="btn primary" id="dToResults">See my results</button><button class="btn" id="dDoneNew" hidden>Play another practice round</button></div>
+  <div class="dmeta"><span id="dCount"></span><div class="bar"><i id="dLeft" style="width:0"></i></div></div>
+  <div class="panelc known"><h3>What you know so far</h3><div id="dKnown"></div></div>
+  <div id="dBoard" class="board"></div>
+  <div class="panelc how">
+    <h3>How to play</h3>
+    <p>Type a name and pick it from the list. Each guess is compared with today’s character on six clues:</p>
+    <ul>
+      <li><b>Book:</b> the character’s main book. Yellow means they share another book, such as David and Saul in I Samuel.</li>
+      <li><b>Era:</b> when they lived, from Adam to Babel through Exile and Return. ↑ means today’s character lived later, ↓ earlier. Yellow means the next era over.</li>
+      <li><b>Role:</b> ruler, royal family, prophet, priest, leader or judge, warrior, official or servant, ancestor, or everyday person. Some people have two roles, such as Samuel (prophet and judge). Yellow means you share a role but not the main one.</li>
+      <li><b>Gender:</b> male or female.</li>
+      <li><b>Mentions:</b> how many verses in Tanakh mention the character by name. ↑ means today’s character is mentioned more, ↓ means less. Yellow means within about 25%.</li>
+      <li><b>Nation:</b> the people they belong to. The patriarchs, matriarchs and later Judeans all count as Israelite. Figures before Abraham count as Early humanity, and Abram’s wider family (Terah and Lot) counts as Hebrew. Where the text doesn’t say, it shows “Not stated.”</li>
+    </ul>
+    <p class="hint">Mention counts come from STEPBible’s TIPNR data (CC BY 4.0). For Jacob, his sons, Esau and Ishmael, only verses about the person are counted, not the tribe or nation named after them.</p>
+    <p><b>Hints:</b> stuck? You can open up to three hints: a connection to a famous figure, a description of who they are, and the meaning of their name with its Hebrew root. Each hint costs three guesses.</p>
+    <p>Find the character within twenty guesses to win. A new daily character appears every day at midnight. Practice rounds use a random character, as many times as you like, and don’t count toward your stats.</p>
+  </div>
+</section>
+
+<!-- DAILY RESULTS -->
+<section id="v-dailyres" hidden>
+  <div class="topbar">
+    <p class="nextd" id="rNextWrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Next daily character in <b id="rNext" class="cd tnum"></b></p>
+    <button type="button" class="btn primary small" id="rPractice">Practice</button>
+    <button type="button" class="btn primary small" id="rAgain" hidden>Play again</button>
+    <button type="button" class="btn small" id="rDaily" hidden>Today’s character</button>
+  </div>
+  <h1 id="rTitle"></h1>
+  <p class="lede" id="rSub"></p>
+  <div class="hero reveal">
+    <div class="bignum"><b id="rBig"></b><span id="rBigOf">of 20 guesses</span></div>
+    <div class="who">
+      <p class="hint">Today’s character</p>
+      <h2 id="rName"></h2>
+      <p id="rDesc" class="rdesc"></p>
+      <div class="facts" id="rFacts"></div>
+      <a id="rLink" class="src" target="_blank" rel="noopener" href="#"></a>
+    </div>
+  </div>
+  <div class="diag">
+    <div class="panelc"><h3>How you got there</h3><p class="insight" id="rInsight"></p></div>
+    <div class="panelc"><h3>When each clue clicked</h3><div id="rSteps"></div></div>
+    <div class="panelc"><h3>Your guesses</h3><div id="rGrid" class="minis"></div></div>
+    <div class="panelc" id="rStatsPanel">
+      <h3>Your stats</h3>
+    <div class="stats stats5">
+      <div><b id="sPlayed">0</b><span>Played</span></div>
+      <div><b id="sWin">0%</b><span>Solved</span></div>
+      <div><b id="sAvg">–</b><span>Avg. guesses</span></div>
+      <div><b id="sBestSolve">–</b><span>Best solve</span></div>
+      <div><b id="sStreak">0</b><span>Current streak</span></div>
+      <div><b id="sBest">0</b><span>Best streak</span></div>
+    </div>
+    <p class="hint" style="margin:18px 0 8px">Guess distribution</p>
+    <div id="sDist"></div>
+      <p class="hint" style="margin-top:10px">Stats are kept on this device.</p>
+    </div>
+  </div>
+  <div class="actions" style="margin-top:22px">
+    <button class="btn primary" id="rShare">Copy my result</button>
+    <textarea id="rShareText" class="sharetext" rows="6" readonly hidden></textarea>
+    <button class="btn" id="rBoard">See my board</button>
+  </div>
+</section>
+
+<!-- STATS -->
+<section id="v-stats" hidden>
+  <h1 class="pagetitle">Your stats</h1>
+  <div class="panelc">
+    <h3>Daily games</h3>
+    <p class="hint" style="margin:-6px 0 14px">Practice rounds don’t count.</p>
+    <div class="stats stats5">
+      <div><b id="stPlayed">0</b><span>Played</span></div>
+      <div><b id="stWin">0%</b><span>Solved</span></div>
+      <div><b id="stAvg">–</b><span>Avg. guesses</span></div>
+      <div><b id="stBestSolve">–</b><span>Best solve</span></div>
+      <div><b id="stStreak">0</b><span>Current streak</span></div>
+      <div><b id="stBest">0</b><span>Best streak</span></div>
+    </div>
+    <p class="hint" style="margin:18px 0 8px">Guess distribution</p>
+    <div id="stDist"></div>
+    <p class="hint" id="stToday" style="margin-top:12px"></p>
+  </div>
+  <p class="nextd center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Next daily character in&nbsp;<b class="cd tnum"></b></p>
+  <div class="actions">
+    <button type="button" class="btn primary" data-go="daily" id="stPlay">Play today’s game</button>
+    <button type="button" class="btn" data-go="practice">Practice</button>
+  </div>
+  <div class="panelc acct" id="acct" hidden>
+    <div id="acctOut">
+      <h3>Keep your stats on every device</h3>
+      <p class="acct-text">Sign in with Google to save your stats and streak to your account. Anything already saved on this device is added to it.</p>
+      <button type="button" class="btn gbtn" id="signInBtn"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.4 5.7c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Sign in with Google</button>
+    </div>
+    <div id="acctIn" hidden>
+      <h3>Your account</h3>
+      <p class="acct-text">Signed in as <b id="acctEmail"></b>. Your stats are saved to your account.</p>
+      <p class="hint" id="syncState"></p>
+      <button type="button" class="btn" id="signOutBtn">Sign out</button>
+    </div>
+    <p class="err" id="acctErr" hidden></p>
+  </div>
+  <p class="hint center" style="margin-top:14px" id="storeNote">Stats are saved on this device and browser.</p>
+</section>
+
+<footer class="note">English names follow the JPS Tanakh. <span id="privacyNote" hidden>If you sign in, we store your email address and your daily game results so your stats sync across devices. Nothing else is collected.</span> Verse links open on Sefaria. Mention counts from <a href="https://github.com/STEPBible/STEPBible-Data" target="_blank" rel="noopener">STEPBible.org</a> (CC BY 4.0).</footer>
+</main>
+<script>
+const NEVIIM=[["Joshua","יהושע"],["Judges","שופטים"],["I Samuel","שמואל א"],["II Samuel","שמואל ב"],["I Kings","מלכים א"],["II Kings","מלכים ב"],["Isaiah","ישעיהו"],["Jeremiah","ירמיהו"],["Ezekiel","יחזקאל"],["Hosea","הושע"],["Joel","יואל"],["Amos","עמוס"],["Obadiah","עובדיה"],["Jonah","יונה"],["Micah","מיכה"],["Nahum","נחום"],["Habakkuk","חבקוק"],["Zephaniah","צפניה"],["Haggai","חגי"],["Zechariah","זכריה"],["Malachi","מלאכי"]];
+const KETUVIM=[["Psalms","תהלים"],["Proverbs","משלי"],["Job","איוב"],["Song of Songs","שיר השירים"],["Ruth","רות"],["Lamentations","איכה"],["Ecclesiastes","קהלת"],["Esther","אסתר"],["Daniel","דניאל"],["Ezra","עזרא"],["Nehemiah","נחמיה"],["I Chronicles","דברי הימים א"],["II Chronicles","דברי הימים ב"]];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function show(v){["intro","daily","dailyres","stats"].forEach(x=>$("#v-"+x).hidden=x!==v);$("#statsBtn").toggleAttribute("aria-current",v==="stats");$("#homeBtn").toggleAttribute("aria-current",v==="intro");if(v==="stats")$("#statsBtn").setAttribute("aria-current","page");if(v==="intro")$("#homeBtn").setAttribute("aria-current","page");window.scrollTo(0,0)}
+function sefariaUrl(ref){const r=ref.split(/[–—]/)[0].trim(),m=r.match(/^(.*?)\s+(\d+)(?::(\d+))?/);if(!m)return "https://www.sefaria.org/search?q="+encodeURIComponent(ref);return "https://www.sefaria.org/"+encodeURIComponent(m[1].replace(/ /g,"_"))+"."+m[2]+(m[3]?"."+m[3]:"")+"?lang=bi"}
+/* ---------- Daily Character Game ---------- */
+const PARTS={Genesis:"Torah",Exodus:"Torah",Leviticus:"Torah",Numbers:"Torah",Deuteronomy:"Torah"};
+NEVIIM.forEach(b=>PARTS[b[0]]="Nevi’im");KETUVIM.forEach(b=>PARTS[b[0]]="Ketuvim");
+/* Verses in Tanakh that mention each character by name. Source: STEPBible TIPNR (CC BY 4.0). For Jacob, his sons, Esau and Ishmael only verses about the person are counted. */
+const MENTIONS={"Adam":20,"Eve":2,"Cain":13,"Abel":5,"Seth":9,"Enoch":7,"Methuselah":6,"Noah":39,"Shem":16,"Ham":10,"Japheth":11,"Nimrod":4,"Abraham":206,"Sarah":44,"Isaac":105,"Rebekah":29,"Rachel":44,"Leah":32,"Dinah":8,"Hagar":10,"Laban":46,"Potiphar":2,"Asenath":3,"Abimelech, king of Gerar":23,"Moses":706,"Aaron":328,"Miriam":12,"Jochebed":2,"Zipporah":3,"Jethro":14,"Bezalel":8,"Nadab":12,"Korah":31,"Caleb":28,"Joshua":188,"Phinehas":16,"Balaam":56,"Balak":40,"Og":22,"Rahab":5,"Achan":7,"Deborah":9,"Barak":13,"Jael":6,"Sisera":17,"Ehud":8,"Eglon":4,"Gideon":49,"Jephthah":25,"Samson":37,"Manoah":14,"Eli":30,"Hannah":11,"Elkanah":10,"Peninnah":2,"Samuel":118,"Saul":326,"Jonathan":82,"Michal":16,"David":910,"Goliath":6,"Achish":21,"Abigail":14,"Nabal":18,"Abner":53,"Doeg":5,"Agag":8,"Bathsheba":12,"Uriah the Hittite":21,"Nathan":30,"Absalom":92,"Joab":120,"Amnon":21,"Tamar, daughter of David":13,"Mephibosheth":14,"Ittai the Gittite":6,"Shimei":15,"Solomon":264,"Adonijah":24,"The Queen of Sheba":8,"Hiram":23,"Jeroboam":81,"Rehoboam":41,"Ahab":79,"Jezebel":19,"Naboth":18,"Elijah":62,"Elisha":52,"Naaman":10,"Gehazi":12,"Jehu":46,"Athaliah":15,"Hazael":21,"Mesha":1,"Hezekiah":114,"Sennacherib":14,"Josiah":47,"Huldah":2,"Manasseh, king of Judah":23,"Zedekiah":54,"Nebuchadnezzar":88,"Gedaliah":26,"Pharaoh Neco":10,"Shishak":6,"Isaiah":32,"Jeremiah":121,"Baruch":21,"Ebed-melech":6,"Ezekiel":2,"Hosea":2,"Gomer":1,"Jonah":17,"Amos":7,"Job":52,"Ruth":12,"Naomi":20,"Orpah":2,"Boaz":20,"Esther":45,"Mordecai":50,"Haman":45,"Ahasuerus":30,"Vashti":10,"Daniel":70,"Belshazzar":8,"Darius the Mede":8,"Cyrus":19,"Ezra":22,"Nehemiah":5,"Zerubbabel":25,"Tobiah":12,"Jacob":217,"Joseph":141,"Reuben":15,"Judah":30,"Benjamin":17,"Esau":62,"Ishmael":15};
+/* Era, role and tribe as stated or implied by the verses; "Not stated" where the text does not say. */
+const ERAS=["Adam to Babel", "Patriarchs", "Egypt and Wilderness", "Conquest and Judges", "United Monarchy", "Divided Monarchy", "Exile and Return"];
+const ERA={"Adam":0,"Eve":0,"Cain":0,"Abel":0,"Seth":0,"Enoch":0,"Methuselah":0,"Noah":0,"Shem":0,"Ham":0,"Japheth":0,"Nimrod":0,"Abraham":1,"Sarah":1,"Isaac":1,"Rebekah":1,"Jacob":1,"Rachel":1,"Leah":1,"Dinah":1,"Joseph":1,"Reuben":1,"Judah":1,"Benjamin":1,"Hagar":1,"Ishmael":1,"Laban":1,"Esau":1,"Potiphar":1,"Asenath":1,"Abimelech, king of Gerar":1,"Moses":2,"Aaron":2,"Miriam":2,"Jochebed":2,"Zipporah":2,"Jethro":2,"Bezalel":2,"Nadab":2,"Korah":2,"Caleb":2,"Phinehas":2,"Balaam":2,"Balak":2,"Og":2,"Joshua":3,"Rahab":3,"Achan":3,"Deborah":3,"Barak":3,"Jael":3,"Sisera":3,"Ehud":3,"Eglon":3,"Gideon":3,"Jephthah":3,"Samson":3,"Manoah":3,"Ruth":3,"Naomi":3,"Orpah":3,"Boaz":3,"Eli":3,"Hannah":3,"Elkanah":3,"Peninnah":3,"Samuel":3,"Saul":4,"Jonathan":4,"Michal":4,"David":4,"Goliath":4,"Achish":4,"Abigail":4,"Nabal":4,"Abner":4,"Doeg":4,"Agag":4,"Bathsheba":4,"Nathan":4,"Absalom":4,"Joab":4,"Amnon":4,"Mephibosheth":4,"Shimei":4,"Solomon":4,"Adonijah":4,"Hiram":4,"Uriah the Hittite":4,"Tamar, daughter of David":4,"Ittai the Gittite":4,"The Queen of Sheba":4,"Jeroboam":5,"Rehoboam":5,"Shishak":5,"Ahab":5,"Jezebel":5,"Naboth":5,"Elijah":5,"Elisha":5,"Naaman":5,"Gehazi":5,"Jehu":5,"Athaliah":5,"Hazael":5,"Mesha":5,"Hezekiah":5,"Sennacherib":5,"Josiah":5,"Huldah":5,"Zedekiah":5,"Isaiah":5,"Jeremiah":5,"Baruch":5,"Ebed-melech":5,"Gedaliah":5,"Hosea":5,"Gomer":5,"Jonah":5,"Amos":5,"Manasseh, king of Judah":5,"Pharaoh Neco":5,"Nebuchadnezzar":6,"Ezekiel":6,"Daniel":6,"Belshazzar":6,"Cyrus":6,"Esther":6,"Mordecai":6,"Haman":6,"Ahasuerus":6,"Vashti":6,"Ezra":6,"Nehemiah":6,"Zerubbabel":6,"Tobiah":6,"Darius the Mede":6,"Job":null};
+const ROLE={"Adam":["Ancestor"],"Eve":["Ancestor"],"Seth":["Ancestor"],"Enoch":["Ancestor"],"Methuselah":["Ancestor"],"Noah":["Ancestor"],"Shem":["Ancestor"],"Ham":["Ancestor"],"Japheth":["Ancestor"],"Sarah":["Ancestor"],"Isaac":["Ancestor"],"Rebekah":["Ancestor"],"Jacob":["Ancestor"],"Rachel":["Ancestor"],"Leah":["Ancestor"],"Reuben":["Ancestor"],"Judah":["Ancestor"],"Benjamin":["Ancestor"],"Ishmael":["Ancestor"],"Esau":["Ancestor"],"Abraham":["Ancestor","Prophet"],"Cain":["Everyday person"],"Abel":["Everyday person"],"Dinah":["Everyday person"],"Laban":["Everyday person"],"Asenath":["Everyday person"],"Jochebed":["Everyday person"],"Zipporah":["Everyday person"],"Bezalel":["Everyday person"],"Rahab":["Everyday person"],"Achan":["Everyday person"],"Jael":["Everyday person"],"Manoah":["Everyday person"],"Hannah":["Everyday person"],"Elkanah":["Everyday person"],"Peninnah":["Everyday person"],"Abigail":["Everyday person"],"Nabal":["Everyday person"],"Shimei":["Everyday person"],"Naboth":["Everyday person"],"Gomer":["Everyday person"],"Job":["Everyday person"],"Ruth":["Everyday person"],"Naomi":["Everyday person"],"Orpah":["Everyday person"],"Boaz":["Everyday person"],"Nimrod":["Ruler","Warrior"],"David":["Ruler","Warrior"],"Jehu":["Ruler","Warrior"],"Joseph":["Official or servant","Ancestor"],"Hagar":["Official or servant"],"Potiphar":["Official or servant"],"Doeg":["Official or servant"],"Gehazi":["Official or servant"],"Gedaliah":["Official or servant"],"Baruch":["Official or servant"],"Ebed-melech":["Official or servant"],"Mordecai":["Official or servant"],"Haman":["Official or servant"],"Daniel":["Official or servant"],"Nehemiah":["Official or servant"],"Zerubbabel":["Official or servant"],"Tobiah":["Official or servant"],"Abimelech, king of Gerar":["Ruler"],"Balak":["Ruler"],"Og":["Ruler"],"Eglon":["Ruler"],"Saul":["Ruler"],"Achish":["Ruler"],"Agag":["Ruler"],"Solomon":["Ruler"],"The Queen of Sheba":["Ruler"],"Hiram":["Ruler"],"Jeroboam":["Ruler"],"Rehoboam":["Ruler"],"Ahab":["Ruler"],"Athaliah":["Ruler"],"Hazael":["Ruler"],"Mesha":["Ruler"],"Hezekiah":["Ruler"],"Sennacherib":["Ruler"],"Josiah":["Ruler"],"Manasseh, king of Judah":["Ruler"],"Zedekiah":["Ruler"],"Nebuchadnezzar":["Ruler"],"Pharaoh Neco":["Ruler"],"Shishak":["Ruler"],"Ahasuerus":["Ruler"],"Belshazzar":["Ruler"],"Darius the Mede":["Ruler"],"Cyrus":["Ruler"],"Moses":["Prophet","Leader or judge"],"Samuel":["Prophet","Leader or judge"],"Deborah":["Leader or judge","Prophet"],"Aaron":["Priest"],"Jethro":["Priest"],"Nadab":["Priest"],"Phinehas":["Priest"],"Ezra":["Priest"],"Eli":["Priest","Leader or judge"],"Miriam":["Prophet"],"Balaam":["Prophet"],"Nathan":["Prophet"],"Elijah":["Prophet"],"Elisha":["Prophet"],"Huldah":["Prophet"],"Isaiah":["Prophet"],"Jeremiah":["Prophet"],"Hosea":["Prophet"],"Jonah":["Prophet"],"Amos":["Prophet"],"Ezekiel":["Prophet","Priest"],"Korah":["Leader or judge"],"Caleb":["Leader or judge"],"Ehud":["Leader or judge"],"Samson":["Leader or judge"],"Joshua":["Leader or judge","Warrior"],"Gideon":["Leader or judge","Warrior"],"Jephthah":["Leader or judge","Warrior"],"Barak":["Warrior"],"Sisera":["Warrior"],"Goliath":["Warrior"],"Abner":["Warrior"],"Uriah the Hittite":["Warrior"],"Joab":["Warrior"],"Ittai the Gittite":["Warrior"],"Naaman":["Warrior"],"Jonathan":["Royal family","Warrior"],"Michal":["Royal family"],"Bathsheba":["Royal family"],"Absalom":["Royal family"],"Amnon":["Royal family"],"Tamar, daughter of David":["Royal family"],"Mephibosheth":["Royal family"],"Adonijah":["Royal family"],"Jezebel":["Royal family"],"Esther":["Royal family"],"Vashti":["Royal family"]};
+const TRIBE={"Adam":"Before the tribes","Eve":"Before the tribes","Cain":"Before the tribes","Abel":"Before the tribes","Seth":"Before the tribes","Enoch":"Before the tribes","Methuselah":"Before the tribes","Noah":"Before the tribes","Shem":"Before the tribes","Ham":"Before the tribes","Japheth":"Before the tribes","Nimrod":"Before the tribes","Abraham":"Before the tribes","Sarah":"Before the tribes","Isaac":"Before the tribes","Rebekah":"Before the tribes","Jacob":"Before the tribes","Rachel":"Before the tribes","Leah":"Before the tribes","Dinah":"Before the tribes","Reuben":"Reuben","Joseph":"Joseph","Judah":"Judah","Bezalel":"Judah","Caleb":"Judah","Achan":"Judah","David":"Judah","Absalom":"Judah","Joab":"Judah","Amnon":"Judah","Tamar, daughter of David":"Judah","Solomon":"Judah","Adonijah":"Judah","Rehoboam":"Judah","Hezekiah":"Judah","Josiah":"Judah","Manasseh, king of Judah":"Judah","Zedekiah":"Judah","Naomi":"Judah","Boaz":"Judah","Daniel":"Judah","Zerubbabel":"Judah","Benjamin":"Benjamin","Ehud":"Benjamin","Saul":"Benjamin","Jonathan":"Benjamin","Michal":"Benjamin","Abner":"Benjamin","Mephibosheth":"Benjamin","Shimei":"Benjamin","Mordecai":"Benjamin","Esther":"Benjamin","Moses":"Levi","Aaron":"Levi","Miriam":"Levi","Jochebed":"Levi","Nadab":"Levi","Korah":"Levi","Phinehas":"Levi","Eli":"Levi","Elkanah":"Levi","Samuel":"Levi","Jeremiah":"Levi","Ezekiel":"Levi","Ezra":"Levi","Joshua":"Ephraim","Jeroboam":"Ephraim","Barak":"Naphtali","Gideon":"Manasseh","Samson":"Dan","Manoah":"Dan","Deborah":"Not stated","Jephthah":"Not stated","Hannah":"Not stated","Peninnah":"Not stated","Abigail":"Not stated","Nabal":"Not stated","Bathsheba":"Not stated","Nathan":"Not stated","Ahab":"Not stated","Jezebel":"Not stated","Naboth":"Not stated","Elijah":"Not stated","Elisha":"Not stated","Gehazi":"Not stated","Jehu":"Not stated","Athaliah":"Not stated","Huldah":"Not stated","Isaiah":"Not stated","Baruch":"Not stated","Gedaliah":"Not stated","Hosea":"Not stated","Gomer":"Not stated","Jonah":"Not stated","Amos":"Not stated","Nehemiah":"Not stated","Hagar":"Non-Israelite","Ishmael":"Non-Israelite","Laban":"Non-Israelite","Esau":"Non-Israelite","Potiphar":"Non-Israelite","Asenath":"Non-Israelite","Abimelech, king of Gerar":"Non-Israelite","Zipporah":"Non-Israelite","Jethro":"Non-Israelite","Balaam":"Non-Israelite","Balak":"Non-Israelite","Og":"Non-Israelite","Rahab":"Non-Israelite","Jael":"Non-Israelite","Sisera":"Non-Israelite","Eglon":"Non-Israelite","Goliath":"Non-Israelite","Achish":"Non-Israelite","Doeg":"Non-Israelite","Agag":"Non-Israelite","Uriah the Hittite":"Non-Israelite","Ittai the Gittite":"Non-Israelite","The Queen of Sheba":"Non-Israelite","Hiram":"Non-Israelite","Naaman":"Non-Israelite","Hazael":"Non-Israelite","Mesha":"Non-Israelite","Sennacherib":"Non-Israelite","Nebuchadnezzar":"Non-Israelite","Pharaoh Neco":"Non-Israelite","Shishak":"Non-Israelite","Ebed-melech":"Non-Israelite","Job":"Non-Israelite","Ruth":"Non-Israelite","Orpah":"Non-Israelite","Haman":"Non-Israelite","Ahasuerus":"Non-Israelite","Vashti":"Non-Israelite","Belshazzar":"Non-Israelite","Darius the Mede":"Non-Israelite","Cyrus":"Non-Israelite","Tobiah":"Non-Israelite"};
+Object.assign(MENTIONS,{"Jesse": 39, "Ahaz": 36, "Uzziah": 31, "Lot": 30, "Delilah": 6, "Micaiah": 18, "Jehoiakim": 37, "Eliezer of Damascus": 1, "Pharaoh of Joseph’s time": 68, "Pharaoh of the Exodus": 110, "Zadok": 40, "Tamar, Judah’s daughter-in-law": 6, "Bilhah": 10, "Zilpah": 7, "Terah": 9, "Omri": 13, "Simeon": 12, "Levi": 12, "Dan": 5, "Naphtali": 5, "Gad": 5, "Asher": 5, "Issachar": 5, "Zebulun": 5});Object.assign(ERA,{"Jesse": 4, "Ahaz": 5, "Uzziah": 5, "Lot": 1, "Delilah": 3, "Micaiah": 5, "Jehoiakim": 5, "Eliezer of Damascus": 1, "Pharaoh of Joseph’s time": 1, "Pharaoh of the Exodus": 2, "Zadok": 4, "Tamar, Judah’s daughter-in-law": 1, "Bilhah": 1, "Zilpah": 1, "Terah": 1, "Omri": 5, "Simeon": 1, "Levi": 1, "Dan": 1, "Naphtali": 1, "Gad": 1, "Asher": 1, "Issachar": 1, "Zebulun": 1});Object.assign(ROLE,{"Jesse": ["Everyday person"], "Ahaz": ["Ruler"], "Uzziah": ["Ruler"], "Lot": ["Everyday person"], "Delilah": ["Everyday person"], "Micaiah": ["Prophet"], "Jehoiakim": ["Ruler"], "Eliezer of Damascus": ["Official or servant"], "Pharaoh of Joseph’s time": ["Ruler"], "Pharaoh of the Exodus": ["Ruler"], "Zadok": ["Priest"], "Tamar, Judah’s daughter-in-law": ["Ancestor"], "Bilhah": ["Ancestor", "Official or servant"], "Zilpah": ["Ancestor", "Official or servant"], "Terah": ["Ancestor"], "Omri": ["Ruler"], "Simeon": ["Ancestor"], "Levi": ["Ancestor"], "Dan": ["Ancestor"], "Naphtali": ["Ancestor"], "Gad": ["Ancestor"], "Asher": ["Ancestor"], "Issachar": ["Ancestor"], "Zebulun": ["Ancestor"]});Object.assign(TRIBE,{"Jesse": "Judah", "Ahaz": "Judah", "Uzziah": "Judah", "Lot": "Before the tribes", "Delilah": "Not stated", "Micaiah": "Not stated", "Jehoiakim": "Judah", "Eliezer of Damascus": "Not stated", "Pharaoh of Joseph’s time": "Non-Israelite", "Pharaoh of the Exodus": "Non-Israelite", "Zadok": "Levi", "Tamar, Judah’s daughter-in-law": "Not stated", "Bilhah": "Before the tribes", "Zilpah": "Before the tribes", "Terah": "Before the tribes", "Omri": "Not stated", "Simeon": "Simeon", "Levi": "Levi", "Dan": "Dan", "Naphtali": "Naphtali", "Gad": "Gad", "Asher": "Asher", "Issachar": "Issachar", "Zebulun": "Zebulun"});
+Object.assign(MENTIONS,{"Melchizedek": 2, "Lamech": 6, "Nahor": 11, "Keturah": 4, "Ephraim": 9, "Manasseh, son of Joseph": 9, "Shechem": 11, "Ephron the Hittite": 10, "Nahshon": 9, "Hilkiah": 19, "Micah": 2, "Zechariah": 6});Object.assign(ERA,{"Melchizedek": 1, "Lamech": 0, "Nahor": 1, "Keturah": 1, "Ephraim": 1, "Manasseh, son of Joseph": 1, "Shechem": 1, "Ephron the Hittite": 1, "Nahshon": 2, "Hilkiah": 5, "Micah": 5, "Zechariah": 6});Object.assign(ROLE,{"Melchizedek": ["Ruler", "Priest"], "Lamech": ["Ancestor"], "Nahor": ["Ancestor"], "Keturah": ["Ancestor"], "Ephraim": ["Ancestor"], "Manasseh, son of Joseph": ["Ancestor"], "Shechem": ["Royal family"], "Ephron the Hittite": ["Everyday person"], "Nahshon": ["Leader or judge"], "Hilkiah": ["Priest"], "Micah": ["Prophet"], "Zechariah": ["Prophet"]});Object.assign(TRIBE,{"Melchizedek": "Non-Israelite", "Lamech": "Before the tribes", "Nahor": "Before the tribes", "Keturah": "Not stated", "Ephraim": "Ephraim", "Manasseh, son of Joseph": "Manasseh", "Shechem": "Non-Israelite", "Ephron the Hittite": "Non-Israelite", "Nahshon": "Judah", "Hilkiah": "Levi", "Micah": "Not stated", "Zechariah": "Not stated"});
+/* [name, gender, nation, books (first = main book), description, reference, daily-eligible, aliases] */
+const CHARS=[
+["Adam","M","Early humanity",["Genesis"],"The first human, formed from the earth.","Genesis 2:7"],
+["Eve","F","Early humanity",["Genesis"],"The first woman, mother of all the living.","Genesis 3:20"],
+["Cain","M","Early humanity",["Genesis"],"Killed his brother Abel.","Genesis 4:8"],
+["Abel","M","Early humanity",["Genesis"],"Shepherd whose offering God accepted.","Genesis 4:4"],
+["Seth","M","Early humanity",["Genesis"],"Third son of Adam and Eve.","Genesis 4:25"],
+["Enoch","M","Early humanity",["Genesis"],"Walked with God, then was no more.","Genesis 5:24"],
+["Methuselah","M","Early humanity",["Genesis"],"Lived 969 years.","Genesis 5:27"],
+["Noah","M","Early humanity",["Genesis"],"Built the ark and survived the Flood.","Genesis 6:14"],
+["Shem","M","Early humanity",["Genesis"],"Son of Noah and ancestor of Abram.","Genesis 11:10",1],
+["Ham","M","Early humanity",["Genesis"],"Son of Noah and father of Canaan.","Genesis 9:18",1],
+["Japheth","M","Early humanity",["Genesis"],"Son of Noah who helped cover his father.","Genesis 9:23",1],
+["Nimrod","M","Early humanity",["Genesis"],"A mighty hunter whose kingdom began in Babel.","Genesis 10:9",0],
+["Abraham","M","Israelite",["Genesis"],"Left his homeland at God’s call; father of Isaac.","Genesis 12:1",1,["Abram"]],
+["Sarah","F","Israelite",["Genesis"],"Gave birth to Isaac in her old age.","Genesis 21:2",1,["Sarai"]],
+["Isaac","M","Israelite",["Genesis"],"Bound on the altar in the land of Moriah.","Genesis 22:9"],
+["Rebekah","F","Israelite",["Genesis"],"Watered the servant’s camels at the well; mother of Jacob and Esau.","Genesis 24:19"],
+["Jacob","M","Israelite",["Genesis"],"Dreamed of angels on a stairway; later named Israel.","Genesis 28:12",1,["Israel"]],
+["Rachel","F","Israelite",["Genesis"],"Jacob’s beloved wife, mother of Joseph and Benjamin.","Genesis 29:18"],
+["Leah","F","Israelite",["Genesis"],"Jacob’s first wife, mother of six of his sons.","Genesis 29:23"],
+["Dinah","F","Israelite",["Genesis"],"Daughter of Jacob and Leah.","Genesis 34:1"],
+["Joseph","M","Israelite",["Genesis"],"Sold by his brothers; rose to rule over Egypt.","Genesis 41:41"],
+["Reuben","M","Israelite",["Genesis"],"Jacob’s firstborn, who tried to save Joseph.","Genesis 37:21"],
+["Judah","M","Israelite",["Genesis"],"Offered himself as a slave in place of Benjamin.","Genesis 44:33"],
+["Benjamin","M","Israelite",["Genesis"],"Jacob’s youngest son; the goblet was found in his bag.","Genesis 44:12"],
+["Hagar","F","Egyptian",["Genesis"],"Sarai’s Egyptian maid, mother of Ishmael.","Genesis 16:1"],
+["Ishmael","M","Ishmaelite",["Genesis"],"Abraham’s son with Hagar.","Genesis 16:15"],
+["Laban","M","Aramean",["Genesis"],"Father of Rachel and Leah, who tricked Jacob.","Genesis 29:25"],
+["Esau","M","Edomite",["Genesis"],"Sold his birthright for a bowl of stew.","Genesis 25:33"],
+["Potiphar","M","Egyptian",["Genesis"],"Pharaoh’s officer who bought Joseph.","Genesis 39:1"],
+["Abimelech, king of Gerar","M","Philistine",["Genesis"],"King in Gerar who made a pact with Isaac.","Genesis 26:1",0],
+["Moses","M","Israelite",["Exodus","Leviticus","Numbers","Deuteronomy"],"Led Israel out of Egypt.","Exodus 3:10"],
+["Aaron","M","Israelite",["Exodus","Leviticus","Numbers"],"Moses’ brother and the first High Priest.","Exodus 28:1"],
+["Miriam","F","Israelite",["Exodus","Numbers"],"Led the women in song after crossing the sea.","Exodus 15:20"],
+["Jochebed","F","Israelite",["Exodus","Numbers"],"Mother of Moses, Aaron and Miriam.","Exodus 6:20",1],
+["Zipporah","F","Midianite",["Exodus"],"Moses’ wife, daughter of the priest of Midian.","Exodus 2:21"],
+["Jethro","M","Midianite",["Exodus"],"Priest of Midian who advised Moses to appoint judges.","Exodus 18:21"],
+["Bezalel","M","Israelite",["Exodus"],"Master craftsman of the Tabernacle.","Exodus 31:2"],
+["Nadab","M","Israelite",["Leviticus","Exodus","Numbers"],"Son of Aaron who offered alien fire.","Leviticus 10:1",0],
+["Korah","M","Israelite",["Numbers"],"Led a rebellion against Moses and Aaron.","Numbers 16:1"],
+["Caleb","M","Israelite",["Numbers","Joshua","Judges"],"Scout who urged Israel to go up and take the land.","Numbers 13:30"],
+["Joshua","M","Israelite",["Joshua","Exodus","Numbers","Deuteronomy"],"Moses’ successor who led Israel into the land.","Joshua 1:2"],
+["Phinehas","M","Israelite",["Numbers","Joshua","Judges"],"Aaron’s grandson, zealous for God.","Numbers 25:11"],
+["Balaam","M","Aramean",["Numbers"],"Prophet whose donkey spoke to him.","Numbers 22:28"],
+["Balak","M","Moabite",["Numbers"],"King of Moab who hired Balaam to curse Israel.","Numbers 22:5"],
+["Og","M","Amorite",["Deuteronomy","Numbers"],"King of Bashan with an iron bedstead.","Deuteronomy 3:11",0],
+["Rahab","F","Canaanite",["Joshua"],"Hid the spies in Jericho.","Joshua 2:4"],
+["Achan","M","Israelite",["Joshua"],"Took from the proscribed spoils of Jericho.","Joshua 7:1"],
+["Deborah","F","Israelite",["Judges"],"Prophet and judge who sat under a palm tree.","Judges 4:5"],
+["Barak","M","Israelite",["Judges"],"Led Israel’s army against Sisera.","Judges 4:14"],
+["Jael","F","Kenite",["Judges"],"Killed Sisera with a tent pin.","Judges 4:21"],
+["Ehud","M","Israelite",["Judges"],"Left-handed judge who killed King Eglon.","Judges 3:15"],
+["Eglon","M","Moabite",["Judges"],"King of Moab, a very fat man.","Judges 3:17"],
+["Gideon","M","Israelite",["Judges"],"Defeated Midian with three hundred men.","Judges 7:7"],
+["Jephthah","M","Israelite",["Judges"],"Judge who made a vow about whatever came out of his house.","Judges 11:31"],
+["Samson","M","Israelite",["Judges"],"Nazirite of great strength.","Judges 16:17"],
+["Manoah","M","Israelite",["Judges"],"Samson’s father.","Judges 13:2",0],
+["Eli","M","Israelite",["I Samuel"],"Priest at Shiloh who raised Samuel.","I Samuel 1:9"],
+["Hannah","F","Israelite",["I Samuel"],"Prayed for a son at Shiloh.","I Samuel 1:10"],
+["Elkanah","M","Israelite",["I Samuel"],"Hannah’s husband.","I Samuel 1:1",0],
+["Samuel","M","Israelite",["I Samuel","I Chronicles"],"Prophet who anointed Saul and David.","I Samuel 16:13"],
+["Saul","M","Israelite",["I Samuel","I Chronicles"],"First king of Israel.","I Samuel 10:1"],
+["Jonathan","M","Israelite",["I Samuel"],"Saul’s son and David’s loyal friend.","I Samuel 18:1"],
+["Michal","F","Israelite",["I Samuel","II Samuel"],"Saul’s daughter who married David.","I Samuel 18:27"],
+["David","M","Israelite",["II Samuel","I Samuel","I Kings","I Chronicles","Psalms"],"Shepherd who became king of Israel.","I Samuel 16:13"],
+["Goliath","M","Philistine",["I Samuel"],"Champion of Gath killed by David.","I Samuel 17:4"],
+["Achish","M","Philistine",["I Samuel"],"King of Gath who sheltered David.","I Samuel 27:2",0],
+["Abigail","F","Israelite",["I Samuel"],"Nabal’s wise wife, who later married David.","I Samuel 25:3"],
+["Abner","M","Israelite",["I Samuel","II Samuel"],"Commander of Saul’s army.","I Samuel 17:55"],
+["Agag","M","Amalekite",["I Samuel"],"King of Amalek whom Saul spared.","I Samuel 15:8"],
+["Bathsheba","F","Israelite",["II Samuel","I Kings"],"Wife of Uriah, then of David; mother of Solomon.","II Samuel 11:3"],
+["Uriah the Hittite","M","Hittite",["II Samuel"],"Loyal soldier whom David sent to his death.","II Samuel 11:15"],
+["Nathan","M","Israelite",["II Samuel","I Kings"],"Prophet who told David the parable of the poor man’s lamb.","II Samuel 12:1"],
+["Absalom","M","Israelite",["II Samuel"],"David’s son who led a revolt against him.","II Samuel 15:10"],
+["Joab","M","Israelite",["II Samuel","I Kings"],"Commander of David’s army.","II Samuel 8:16"],
+["Amnon","M","Israelite",["II Samuel"],"David’s firstborn, killed by Absalom’s men.","II Samuel 13:29"],
+["Tamar, daughter of David","F","Israelite",["II Samuel"],"Absalom’s sister.","II Samuel 13:1",1,["Tamar"]],
+["Mephibosheth","M","Israelite",["II Samuel"],"Jonathan’s son, lame in both feet.","II Samuel 9:13"],
+["Solomon","M","Israelite",["I Kings","II Samuel","II Chronicles","Proverbs","Song of Songs"],"Built the Temple in Jerusalem.","I Kings 6:14"],
+["Adonijah","M","Israelite",["I Kings"],"David’s son who tried to seize the throne.","I Kings 1:5",0],
+["The Queen of Sheba","F","Sheba",["I Kings","II Chronicles"],"Came to test Solomon with hard questions.","I Kings 10:1",1,["Queen of Sheba","Sheba"]],
+["Jeroboam","M","Israelite",["I Kings"],"First king of the northern kingdom; set up golden calves.","I Kings 12:28"],
+["Rehoboam","M","Israelite",["I Kings","II Chronicles"],"Solomon’s son, under whom the kingdom split.","I Kings 12:16"],
+["Ahab","M","Israelite",["I Kings","II Chronicles"],"King of Israel who took Naboth’s vineyard.","I Kings 21:16"],
+["Jezebel","F","Phoenician",["I Kings","II Kings"],"Ahab’s Sidonian queen who persecuted the prophets.","I Kings 16:31"],
+["Elijah","M","Israelite",["I Kings","II Kings"],"Prophet who went up to heaven in a whirlwind.","II Kings 2:11"],
+["Elisha","M","Israelite",["II Kings","I Kings"],"Elijah’s disciple who asked for a double portion of his spirit.","II Kings 2:9"],
+["Jehu","M","Israelite",["II Kings"],"Drove furiously and ended the house of Ahab.","II Kings 9:20"],
+["Athaliah","F","Israelite",["II Kings","II Chronicles"],"Queen who seized the throne of Judah.","II Kings 11:1"],
+["Hazael","M","Aramean",["II Kings","I Kings"],"Became king of Aram after Ben-hadad.","II Kings 8:15",0],
+["Hezekiah","M","Israelite",["II Kings","Isaiah","II Chronicles"],"King of Judah who prayed when Assyria besieged Jerusalem.","II Kings 19:15"],
+["Sennacherib","M","Assyrian",["II Kings","Isaiah","II Chronicles"],"King of Assyria who besieged Jerusalem.","II Kings 18:13"],
+["Josiah","M","Israelite",["II Kings","II Chronicles"],"King in whose reign the scroll of the Teaching was found.","II Kings 22:8"],
+["Manasseh, king of Judah","M","Israelite",["II Kings","II Chronicles"],"Reigned fifty-five years in Jerusalem.","II Kings 21:1",1,["Manasseh"]],
+["Zedekiah","M","Israelite",["II Kings","Jeremiah","II Chronicles"],"Last king of Judah.","II Kings 25:7"],
+["Nebuchadnezzar","M","Babylonian",["Daniel","II Kings","Jeremiah","II Chronicles","Ezra"],"King of Babylon who set up a golden statue.","Daniel 3:1"],
+["Gedaliah","M","Israelite",["Jeremiah","II Kings"],"Governor of Judah after the destruction, assassinated.","Jeremiah 41:2",0],
+["Shishak","M","Egyptian",["I Kings","II Chronicles"],"King of Egypt who marched against Jerusalem.","I Kings 14:25",0],
+["Isaiah","M","Israelite",["Isaiah","II Kings"],"Prophet who saw seraphs around God’s throne.","Isaiah 6:2"],
+["Jeremiah","M","Israelite",["Jeremiah"],"Prophet lowered into a pit.","Jeremiah 38:6"],
+["Baruch","M","Israelite",["Jeremiah"],"Jeremiah’s scribe.","Jeremiah 36:4",0],
+["Ezekiel","M","Israelite",["Ezekiel"],"Prophet who saw the valley of dry bones.","Ezekiel 37:1"],
+["Hosea","M","Israelite",["Hosea"],"Prophet told to marry Gomer.","Hosea 1:3"],
+["Jonah","M","Israelite",["Jonah","II Kings"],"Prophet swallowed by a huge fish.","Jonah 2:1"],
+["Amos","M","Israelite",["Amos"],"Sheep breeder from Tekoa who prophesied.","Amos 1:1"],
+["Ruth","F","Moabite",["Ruth"],"Told Naomi, “wherever you go, I will go.”","Ruth 1:16"],
+["Naomi","F","Israelite",["Ruth"],"Returned from Moab to Bethlehem with Ruth.","Ruth 1:22"],
+["Boaz","M","Israelite",["Ruth"],"Landowner in Bethlehem who married Ruth.","Ruth 4:13"],
+["Esther","F","Israelite",["Esther"],"Queen of Persia who saved her people.","Esther 2:17"],
+["Mordecai","M","Israelite",["Esther"],"Esther’s cousin, who would not bow to Haman.","Esther 3:2"],
+["Haman","M","Agagite",["Esther"],"Plotted to destroy all the Jews.","Esther 3:6"],
+["Ahasuerus","M","Persian",["Esther"],"King of Persia who made Esther queen.","Esther 2:17"],
+["Vashti","F","Persian",["Esther"],"Queen who refused the king’s summons.","Esther 1:12"],
+["Daniel","M","Israelite",["Daniel"],"Thrown into the lions’ den and survived.","Daniel 6:17"],
+["Belshazzar","M","Babylonian",["Daniel"],"Saw a hand writing on the wall at his feast.","Daniel 5:5"],
+["Cyrus","M","Persian",["Ezra","Isaiah","Daniel","II Chronicles"],"King of Persia who let the exiles return.","Ezra 1:1"],
+["Ezra","M","Israelite",["Ezra","Nehemiah"],"Scribe who read the Teaching to the people.","Nehemiah 8:2"],
+["Nehemiah","M","Israelite",["Nehemiah"],"Rebuilt the walls of Jerusalem.","Nehemiah 2:17"],
+["Zerubbabel","M","Israelite",["Ezra","Haggai","Zechariah","Nehemiah"],"Led the returning exiles in rebuilding the altar.","Ezra 3:2"],
+["Tobiah","M","Ammonite",["Nehemiah"],"Ammonite official who opposed Nehemiah.","Nehemiah 2:10",0],
+["Jesse", "M", "Israelite", ["I Samuel", "Ruth", "I Chronicles"], "David’s father, from Bethlehem.", "I Samuel 16:1"],
+["Ahaz", "M", "Israelite", ["II Kings", "Isaiah", "II Chronicles"], "King of Judah to whom Isaiah offered a sign.", "Isaiah 7:10"],
+["Uzziah", "M", "Israelite", ["II Chronicles", "II Kings", "Isaiah"], "King of Judah struck with a skin disease after burning incense in the Temple.", "II Chronicles 26:19", 1, ["Azariah"]],
+["Lot", "M", "Hebrew", ["Genesis"], "Abram’s nephew, rescued from Sodom.", "Genesis 19:16"],
+["Delilah", "F", "Not stated", ["Judges"], "Coaxed out the secret of Samson’s strength.", "Judges 16:6"],
+["Micaiah", "M", "Israelite", ["I Kings", "II Chronicles"], "Prophet who foretold Ahab’s defeat, against four hundred other prophets.", "I Kings 22:8", 0],
+["Jehoiakim", "M", "Israelite", ["Jeremiah", "II Kings", "II Chronicles", "Daniel"], "King of Judah who burned Jeremiah’s scroll.", "Jeremiah 36:23"],
+["Pharaoh of the Exodus", "M", "Egyptian", ["Exodus"], "Refused again and again to let Israel go.", "Exodus 5:2", 1, ["Pharaoh"]],
+["Zadok", "M", "Israelite", ["I Kings", "II Samuel", "I Chronicles"], "Priest who anointed Solomon king.", "I Kings 1:39"],
+["Tamar, Judah’s daughter-in-law", "F", "Not stated", ["Genesis", "Ruth"], "Disguised herself to have children by Judah.", "Genesis 38:14", 1, ["Tamar"]],
+["Zilpah", "F", "Not stated", ["Genesis"], "Leah’s maid, mother of Gad and Asher.", "Genesis 30:9", 0],
+["Terah", "M", "Hebrew", ["Genesis"], "Abram’s father, who set out from Ur and settled in Haran.", "Genesis 11:31",1],
+["Omri", "M", "Israelite", ["I Kings"], "King of Israel who built Samaria.", "I Kings 16:24", 0],
+["Simeon", "M", "Israelite", ["Genesis"], "Held in Egypt as Joseph’s hostage.", "Genesis 42:24"],
+["Levi", "M", "Israelite", ["Genesis"], "Avenged Dinah at Shechem together with Simeon.", "Genesis 34:25"],
+["Dan", "M", "Israelite", ["Genesis"], "Son of Jacob and Bilhah, named by Rachel.", "Genesis 30:6",1],
+["Naphtali", "M", "Israelite", ["Genesis"], "Son of Jacob and Bilhah, named for Rachel’s struggle with her sister.", "Genesis 30:8",1],
+["Gad", "M", "Israelite", ["Genesis"], "Son of Jacob and Zilpah, Leah’s maid.", "Genesis 30:11",1],
+["Asher", "M", "Israelite", ["Genesis"], "Son of Jacob and Zilpah, whose name means happy.", "Genesis 30:13",1],
+["Issachar", "M", "Israelite", ["Genesis"], "Son of Jacob and Leah, her fifth son.", "Genesis 30:18",1],
+["Zebulun", "M", "Israelite", ["Genesis"], "Son of Jacob and Leah, her sixth son.", "Genesis 30:20",1],
+["Melchizedek", "M", "Not stated", ["Genesis", "Psalms"], "King of Salem and priest of God Most High, who blessed Abram.", "Genesis 14:18"],
+["Lamech", "M", "Early humanity", ["Genesis"], "Noah’s father, who hoped his son would bring relief from toil.", "Genesis 5:29"],
+["Nahor", "M", "Hebrew", ["Genesis"], "Abram’s brother, grandfather of Rebekah.", "Genesis 24:15", 0],
+["Keturah", "F", "Not stated", ["Genesis", "I Chronicles"], "Abraham’s wife after Sarah, mother of Midian and his brothers.", "Genesis 25:1", 0],
+["Ephraim", "M", "Israelite", ["Genesis"], "Joseph’s younger son, whom Jacob blessed ahead of his brother.", "Genesis 48:14"],
+["Manasseh, son of Joseph", "M", "Israelite", ["Genesis"], "Joseph’s firstborn son.", "Genesis 41:51", 1, ["Manasseh"]],
+["Shechem", "M", "Canaanite", ["Genesis"], "Prince of the city of Shechem in the story of Dinah.", "Genesis 34:2"],
+["Ephron the Hittite", "M", "Hittite", ["Genesis"], "Sold Abraham the cave of Machpelah.", "Genesis 23:16", 1, ["Ephron"]],
+["Nahshon", "M", "Israelite", ["Numbers", "Exodus", "Ruth", "I Chronicles"], "Chieftain of Judah, the first to bring his tribe’s offering.", "Numbers 7:12", 0],
+["Hilkiah", "M", "Israelite", ["II Kings", "II Chronicles"], "High priest who found the scroll of the Teaching in the Temple.", "II Kings 22:8", 0],
+["Micah", "M", "Israelite", ["Micah", "Jeremiah"], "Prophet from Moresheth in the days of Hezekiah.", "Micah 1:1"],
+["Zechariah", "M", "Israelite", ["Zechariah", "Ezra"], "Prophet who urged the returned exiles to rebuild the Temple.", "Zechariah 1:1"]
+].map(([name,g,nation,books,desc,ref,daily,alias])=>({name,gender:g==="M"?"Male":"Female",nation,books,book:books[0],part:PARTS[books[0]],parts:[...new Set(books.map(b=>PARTS[b]))],desc,ref,daily:daily!==0,alias:alias||[],mentions:MENTIONS[name],era:ERA[name],eraName:ERA[name]==null?"Not stated":ERAS[ERA[name]],roles:ROLE[name],role:ROLE[name][0],tribe:TRIBE[name]}));
+
+const DG={max:20,epoch:"2026-11-15",key:"tqb-daily-v1"};
+const HINT_COST=3;
+const HINT_KINDS=[{label:"Connection",what:"How they relate to a famous figure"},{label:"Who they are",what:"Their story and main role"},{label:"Name meaning",what:"What the name means, with its Hebrew root"}];
+/* Three hints per character: [connection to a famous figure, description, name meaning]. */
+const HINTS={"Adam":["Ancestor of Noah, ten generations before him.","The first human, formed from the soil and placed in the garden of Eden. He ate from the forbidden tree and was sent out of the garden.","“Human,” closely tied to the Hebrew word for “soil” or “ground.” Its root is also connected to “red.”"],"Eve":["Wife of Adam.","The first woman, built from the man’s side. The serpent persuaded her to eat from the tree of knowledge.","“Life” or “living.” Genesis 3:20 explains that she was “mother of all the living.”"],"Cain":["Adam’s firstborn son.","A tiller of the soil who killed his brother out of jealousy. He was condemned to wander, with a mark from God to protect him.","“Acquired.” From a Hebrew root meaning “to acquire.” His mother said, “I have gained a male child with the help of the LORD” (Genesis 4:1)."],"Abel":["Adam’s second son.","A shepherd whose offering God accepted. His jealous brother killed him in the field.","“Breath” or “vapor,” the same word Ecclesiastes uses for “futility.”"],"Seth":["Adam’s third son and an ancestor of Noah.","Born after Abel’s murder. The line from Adam to Noah runs through him.","“Appointed” or “granted.” From a Hebrew root meaning “to place.” His mother said, “God has provided me with another offspring” (Genesis 4:25)."],"Enoch":["Great-grandfather of Noah.","He walked with God for 365 years, and then “was no more, for God took him.”","“Dedicated” or “initiated,” the same root as the name of the festival of rededication."],"Methuselah":["Grandfather of Noah.","The longest-lived person in the Bible, at 969 years. His father was the man who walked with God.","Often explained as “man of the spear” or “man of the weapon.” The second part comes from the root שׁ־ל־ח, “to send.” The meaning is uncertain."],"Lamech":["Father of Noah.","Lived 777 years. He named his son hoping he would bring relief from the cursed ground.","The meaning is uncertain; some link it to a word for “strong man.” There is no clear Hebrew root."],"Noah":["Ancestor of Abraham, ten generations before him.","A righteous man who built an ark to survive the Flood with his family and the animals. Afterward he planted a vineyard and became drunk.","“Rest.” His father hoped he would “provide us relief from our work” (Genesis 5:29)."],"Shem":["Son of Noah and ancestor of Abraham.","One of three sons who survived the Flood. He covered his father’s nakedness and was blessed. The “Semitic” peoples are named after him.","“Name” or “renown,” a common Hebrew word."],"Ham":["Son of Noah and father of Canaan.","One of three sons on the ark. He saw his father’s nakedness, and his son was cursed. Ancestor of Egypt, Cush and Canaan.","Often linked to “hot” or “warm.” Psalms uses his name as a poetic name for Egypt."],"Japheth":["Son of Noah.","One of three sons on the ark who covered their father. Noah blessed him that God would “enlarge” him. Ancestor of the coastland peoples.","“May He enlarge,” a wordplay in his father’s blessing (Genesis 9:27). From a Hebrew root meaning “to make wide.”"],"Nimrod":["Great-grandson of Noah, through Ham and Cush.","A mighty hunter whose kingdom began in Babel; he is linked to the founding of Nineveh.","Traditionally read as “we will rebel.” From a Hebrew root meaning “to rebel.”"],"Abraham":["Father of Isaac and grandfather of Jacob.","Left his homeland at God’s call, received the covenant and the promise of the land, and nearly sacrificed his son on Mount Moriah.","“Father of a multitude.” God changed his name, “for I make you the father of a multitude of nations” (Genesis 17:5). Built from the word for “father” and a root meaning “crowd,” ה־מ־ה."],"Sarah":["Wife of Abraham and mother of Isaac.","Barren into old age, she laughed at the promise of a son and gave birth at ninety. She is buried in the cave of Machpelah.","“Princess” or “noblewoman.” From a Hebrew root meaning “to rule.” Her name was changed by God from an older form."],"Isaac":["Son of Abraham.","The promised son of aged parents. He was bound on the altar on Mount Moriah, and in his blindness was tricked into blessing his younger twin son.","“He laughs.” From a Hebrew root meaning “to laugh.” Both of his parents laughed at the promise of his birth."],"Rebekah":["Wife of Isaac and mother of Jacob.","Watered a stranger’s camels at the well and agreed to go to Canaan to marry. Later she helped her younger son take his father’s blessing.","Often linked to “tying” or “binding,” as in a tethered calf."],"Jacob":["Son of Isaac and grandson of Abraham.","The younger twin who took his brother’s birthright and blessing, worked years for his wives, wrestled an angel, and fathered the twelve tribes.","“Heel-holder” or “he supplants.” From a Hebrew root meaning “heel.” He was born grasping his twin’s heel."],"Rachel":["Wife of Jacob and mother of Joseph.","The beloved wife Jacob worked fourteen years to marry. Long childless, she died giving birth on the road to Bethlehem.","“Ewe,” a female sheep."],"Leah":["Jacob’s first wife and mother of Judah.","The older sister given to Jacob in place of her sister. Described as having “weak eyes,” she bore six sons and a daughter.","Possibly “weary.” From a Hebrew root meaning “to be tired.” Some link it to a word for “wild cow.”"],"Dinah":["Daughter of Jacob.","Leah’s daughter, taken by the prince of Shechem. Her brothers Simeon and Levi then attacked the city.","“Judged” or “vindicated.” From a Hebrew root meaning “to judge,” the same root as one of her brothers’ names."],"Joseph":["Son of Jacob and Rachel.","The favored son with the ornamented tunic. Sold by his brothers, he interpreted Pharaoh’s dreams and rose to rule Egypt.","“May He add.” From a Hebrew root meaning “to add.” His mother said, “May the LORD add another son for me” (Genesis 30:24)."],"Reuben":["Jacob’s firstborn son.","Leah’s eldest. He tried to save his brother from the pit, but lost his birthright.","“See, a son,” from the root ר־א־ה, “to see.” His mother said, “The LORD has seen my affliction” (Genesis 29:32)."],"Judah":["Son of Jacob and ancestor of King David.","Leah’s fourth son. He suggested selling his brother, and later offered himself as a slave in place of Benjamin. Israel’s kings came from his tribe.","“Praise” or “thanks.” From a Hebrew root meaning “to thank.” His mother said, “This time I will praise the LORD” (Genesis 29:35)."],"Benjamin":["Jacob’s youngest son and Joseph’s only full brother.","Rachel’s second son, born as she died. The silver goblet was planted in his sack.","“Son of the right hand,” or “son of the south.” From a Hebrew root meaning “right side.” His dying mother first gave him a different name, meaning “son of my sorrow.”"],"Hagar":["Mother of Abraham’s son Ishmael.","An Egyptian maid given to Abraham to bear a child. Twice she went into the desert, where an angel spoke to her.","Traditionally connected to “the stranger.” From a Hebrew root meaning “to sojourn.” The meaning is uncertain."],"Ishmael":["Abraham’s firstborn son.","Son of an Egyptian maid, sent away into the wilderness with his mother. He became an archer and the father of twelve chieftains.","“God hears.” From a Hebrew root meaning “to hear.” The angel said, “The LORD has paid heed to your suffering” (Genesis 16:11)."],"Laban":["Brother of Rebekah and father-in-law of Jacob.","An Aramean in Haran who tricked Jacob into marrying the wrong daughter and changed his wages ten times.","“White.”"],"Esau":["Twin brother of Jacob and son of Isaac.","A hairy hunter who sold his birthright for stew, lost his father’s blessing, and became the ancestor of Edom.","Possibly “hairy” or “made.” From a Hebrew root meaning “to make.” He was born red and hairy all over (Genesis 25:25). The meaning is uncertain."],"Potiphar":["Joseph’s master in Egypt.","Pharaoh’s courtier and chief steward. He bought Joseph, then had him jailed on his wife’s accusation.","Egyptian, not Hebrew. It is usually explained as “the one whom the sun god gave.”"],"Abimelech, king of Gerar":["King who took Sarah into his household, thinking she was Abraham’s sister.","A king in Philistine Gerar, warned by God in a dream to return the matriarch. Later he made a treaty at Beer-sheba.","“My father is king.” Built from the word for “father” and a root meaning “to reign.”"],"Lot":["Nephew of Abraham.","Went with his uncle to Canaan and chose the plain of Sodom. Angels rescued him from its destruction, and his wife turned into a pillar of salt.","Possibly “covering” or “veil.” From a Hebrew root meaning “to wrap.”"],"Tamar, Judah’s daughter-in-law":["Daughter-in-law of Judah and an ancestor of King David.","Twice widowed, she disguised herself to have children by her father-in-law, who then declared, “She is more in the right than I.”","“Date palm.”"],"Zilpah":["Leah’s maid and mother of two of Jacob’s sons.","Given by Laban to Leah and then to Jacob. Mother of Gad and Asher.","The meaning is uncertain; possibly “drop” or “trickle.”"],"Terah":["Father of Abraham.","Left Ur of the Chaldeans for Canaan with his family, but settled and died in Haran.","The meaning is uncertain. It is often connected to the moon, since his home cities were centers of moon worship."],"Simeon":["Jacob’s second son.","Leah’s son who, with Levi, avenged Dinah at Shechem. Joseph kept him as a hostage in Egypt.","“Heard.” From a Hebrew root meaning “to hear.” His mother said, “The LORD heard that I was unloved” (Genesis 29:33)."],"Levi":["Son of Jacob and ancestor of Moses and Aaron.","Leah’s third son who, with Simeon, avenged Dinah. His descendants became the priests and Levites.","“Attached” or “joined.” From a Hebrew root meaning “to accompany.” His mother said, “This time my husband will become attached to me” (Genesis 29:34)."],"Dan":["Son of Jacob by Rachel’s maid.","Bilhah’s first son. Jacob blessed him to “govern his people” and compared him to a serpent by the road.","“He judged.” From a Hebrew root meaning “to judge.” Rachel said, “God has vindicated me” (Genesis 30:6)."],"Naphtali":["Son of Jacob by Rachel’s maid.","Bilhah’s second son. Jacob called him “a hind let loose.”","“My struggle.” From a Hebrew root meaning “to twist.” Rachel said, “A fateful contest I waged with my sister” (Genesis 30:8)."],"Gad":["Son of Jacob by Leah’s maid.","Zilpah’s first son. Jacob foresaw raiders attacking him and him raiding back.","“Good fortune”; Leah said, “What luck!” (Genesis 30:11). Jacob’s blessing also plays on a root meaning “to raid.”"],"Asher":["Son of Jacob by Leah’s maid.","Zilpah’s second son, blessed with rich food fit for kings.","“Happy” or “fortunate.” Leah said, “Women will deem me fortunate” (Genesis 30:13)."],"Issachar":["Jacob’s ninth son.","Leah’s fifth son, born after the bargain over the mandrakes. Jacob called him “a strong-boned donkey.”","“There is a reward.” From a Hebrew root meaning “to hire.” Leah said, “God has given me my reward” (Genesis 30:18)."],"Zebulun":["Jacob’s tenth son.","Leah’s sixth son. Jacob said he would dwell by the seashore, a haven for ships.","“Dwelling” or “honor.” Leah said, “This time my husband will exalt me” (Genesis 30:20)."],"Melchizedek":["Priest-king who blessed Abraham.","King of Salem and priest of God Most High. After the battle of the kings he brought out bread and wine and received a tenth of everything.","“My king is righteous,” or “king of righteousness.” From Hebrew roots meaning “to reign” and “righteous.”"],"Nahor":["Brother of Abraham.","Stayed in the region of Haran. His granddaughter became Isaac’s wife.","Possibly “snorting” or “panting.”"],"Keturah":["Abraham’s wife after Sarah’s death.","Bore Abraham six sons, including Midian, whom he sent away eastward with gifts.","“Incense” or “fragrance,” from the same root as the word for the Temple incense."],"Ephraim":["Joseph’s younger son.","Born in Egypt. Jacob crossed his hands to bless him ahead of his older brother.","“Doubly fruitful.” From a Hebrew root meaning “to be fruitful.” His father said, “God has made me fertile in the land of my affliction” (Genesis 41:52)."],"Manasseh, son of Joseph":["Joseph’s firstborn son.","Born in Egypt. Jacob blessed him second, crossing his hands to favor the younger brother.","“Causing to forget.” His father said, “God has made me forget completely my hardship” (Genesis 41:51)."],"Shechem":["The prince who took Jacob’s daughter.","Son of Hamor the Hivite, ruler of a Canaanite city. He seized Dinah, then sought to marry her, and was killed by her brothers.","“Shoulder” or “ridge.” A city bears the same name."],"Ephron the Hittite":["Sold Abraham the burial cave for Sarah.","A Hittite in Hebron who sold the field and cave of Machpelah for four hundred shekels of silver.","Possibly “fawn,” or connected to “dust.” The meaning is uncertain."],"Moses":["Brother of Aaron and Miriam.","Drawn from the Nile as a baby and raised in Pharaoh’s palace. He led Israel out of Egypt, received the Torah at Sinai, and led the people forty years in the wilderness.","“Drawn out.” From a Hebrew root meaning “to draw out.” His adoptive mother said, “I drew him out of the water” (Exodus 2:10). It may also echo an Egyptian word for “son.”"],"Aaron":["Older brother of Moses.","Spoke for his brother before Pharaoh, made the golden calf, and became the first High Priest.","The meaning is uncertain. It may be Egyptian, or linked to the Hebrew word for “mountain,” as “exalted.”"],"Miriam":["Sister of Moses.","Watched over her baby brother in the Nile, led the women in song after crossing the sea, and was struck with a skin disease for criticizing Moses.","Debated: often linked to “bitterness” or “rebellion”. Some suggest an Egyptian word meaning “beloved.”"],"Jochebed":["Mother of Moses.","A Levite woman who hid her baby for three months and then set him in a basket among the reeds of the Nile.","“The LORD is glory.” From a Hebrew root meaning “glory,” joined to a short form of the divine name."],"Zipporah":["Wife of Moses.","A Midianite priest’s daughter who met Moses at a well. On the road to Egypt she circumcised their son.","“Bird.”"],"Jethro":["Father-in-law of Moses.","Priest of Midian who sheltered Moses and later advised him to appoint judges under him.","“Abundance” or “his excellence.” From a Hebrew root meaning “to remain over.”"],"Bezalel":["Chief craftsman of the Tabernacle built under Moses.","From the tribe of Judah, filled with divine skill to make the Ark, the lampstand and the Tabernacle.","“In the shadow of God.” From a Hebrew root meaning “shade,” joined to a word for God."],"Nadab":["Aaron’s firstborn son.","A priest who, with his brother, offered “alien fire” and was consumed by fire before the LORD.","“Generous” or “willing,” from the root of the word for a freewill offering."],"Korah":["Cousin of Moses who rebelled against him.","A Levite who led a rebellion against Moses and Aaron. The earth opened and swallowed his followers.","“Bald.”"],"Caleb":["One of the twelve spies sent by Moses.","From the tribe of Judah. With Joshua he urged the people to go into the land, and later he took Hebron.","Commonly “dog,” root. Some read it instead as “whole-hearted.”"],"Phinehas":["Grandson of Aaron.","A priest whose zeal stopped a plague at Baal-peor. God gave him a covenant of peace.","Egyptian, not Hebrew. It means “the Nubian” or “the dark-skinned one.”"],"Balaam":["Seer hired to curse the people Moses led.","A non-Israelite prophet from Aram whose donkey spoke to him. He blessed Israel three times instead of cursing them.","Often read as “devourer of the people.” From a Hebrew root meaning “to swallow,” joined to the word for “people.”"],"Balak":["King of Moab who opposed the people Moses led.","Son of Zippor. He hired a seer to curse Israel on the steppes of Moab, and was furious when Israel was blessed instead.","“One who lays waste.” From a Hebrew root meaning “to devastate.”"],"Og":["King defeated by Moses east of the Jordan.","King of Bashan and the last of the Rephaim giants, whose iron bedstead was nine cubits long.","The meaning is uncertain; there is no clear Hebrew root."],"Pharaoh of the Exodus":["The king Moses told, “Let My people go.”","King of Egypt whose heart hardened through ten plagues. His army drowned in the sea.","Not a personal name but an Egyptian title, meaning “great house”: first the palace, then the king who lived in it."],"Nahshon":["Brother-in-law of Aaron.","Chieftain of Judah in the wilderness who brought the first tribal offering at the Tabernacle. He was an ancestor of King David.","Often linked to the word for “serpent.”"],"Joshua":["Moses’ attendant and successor.","Led Israel across the Jordan, captured Jericho, and divided the land among the tribes.","“The LORD saves.” From a Hebrew root meaning “to save,” joined to a short form of the divine name. Moses lengthened his original name to make it."],"Rahab":["Hid the spies Joshua sent to Jericho.","A woman of Jericho who let the spies down by a rope from her window. She and her family were spared, marked by a crimson cord.","“Wide” or “broad.”"],"Achan":["Sinned during Joshua’s conquest of Jericho.","Took forbidden spoil from Jericho, which caused Israel’s defeat at Ai. He was stoned in the Valley of Achor.","The text ties his story to “trouble”: “the LORD brings trouble on you,” and the valley was named for it (Joshua 7:25–26)."],"Deborah":["The only woman to lead Israel as a judge, in the era after Joshua.","A prophetess who judged Israel under a palm tree, summoned Barak to battle against Sisera, and sang a victory song.","“Bee.”"],"Barak":["General who fought alongside the prophetess Deborah.","From Kedesh in Naphtali. He led ten thousand men down Mount Tabor to defeat Sisera’s chariots.","“Lightning.”"],"Jael":["Killed the general fleeing from Deborah and Barak.","Wife of Heber the Kenite. She welcomed Sisera into her tent and killed him with a tent pin.","“Mountain goat” (ibex)."],"Ehud":["A judge of Israel in the generations after Joshua.","A left-handed Benjaminite who hid a dagger on his thigh and killed the fat king of Moab.","Possibly “united.” From a Hebrew root meaning “one.” The meaning is uncertain."],"Eglon":["King of Moab killed by the judge Ehud.","A very fat king who oppressed Israel for eighteen years and was stabbed in his upper chamber.","“Calf-like.” From a Hebrew root meaning “calf.”"],"Gideon":["Judge who defeated Midian.","Threshing wheat in a winepress when an angel called him. He tested God with a fleece and won with three hundred men, rams’ horns, jars and torches.","“Hewer” or “one who cuts down,” fitting for a man who cut down an altar of Baal."],"Jephthah":["Judge who fought the Ammonites.","Driven out by his brothers, he returned to lead Gilead and made a tragic vow about whatever first came out of his house.","“He opens.” From a Hebrew root meaning “to open.”"],"Samson":["Judge from the tribe of Dan.","A Nazirite of great strength who killed a lion, fought the Philistines, was betrayed by Delilah, and pulled down a temple.","“Little sun” or “sunny.” From a Hebrew root meaning “sun.”"],"Manoah":["Father of Samson.","A Danite whose childless wife was promised a son by an angel, who then rose up in the flame of the altar.","“Rest,” from the same root as the name of the ark-builder."],"Eli":["Priest who raised the prophet Samuel.","Priest and judge at Shiloh who mistook a praying woman for drunk. He died when he heard the Ark had been captured.","“Ascended” or “high.” From a Hebrew root meaning “to go up.”"],"Hannah":["Mother of the prophet Samuel.","Prayed silently at Shiloh for a son and dedicated him to the LORD. Her song of thanks is a model for prayer.","“Grace” or “favor.” From a Hebrew root meaning “to be gracious.”"],"Elkanah":["Father of the prophet Samuel.","A man from the hill country of Ephraim with two wives, who asked his childless wife, “Am I not more devoted to you than ten sons?”","“God has acquired” (or “created”). From a Hebrew root meaning “to acquire,” joined to a word for God."],"Samuel":["Prophet who anointed Saul and David as kings.","Dedicated to the sanctuary at Shiloh as a child, he heard God call him at night and became Israel’s last judge and a great prophet.","“God has heard,” or “His name is God.” From a Hebrew root meaning “to hear,” with a word for God. His mother said, “I asked the LORD for him.”"],"Ruth":["Great-grandmother of King David.","A Moabite widow who stayed loyal to her mother-in-law, gleaned in Boaz’s field, and married him.","Often explained as “friend” or “companion.” Root ר־ע־ה."],"Naomi":["Mother-in-law of Ruth.","Lost her husband and two sons in Moab, returned to Bethlehem saying, “Call me Mara,” and arranged her daughter-in-law’s marriage.","“Pleasant.” In grief she asked to be called “bitter” instead (Ruth 1:20)."],"Boaz":["Great-grandfather of King David.","A landowner of Bethlehem who let a Moabite widow glean in his field and married her as redeemer.","Often read as “in him is strength.” From a Hebrew root meaning “to be strong.”"],"Delilah":["Betrayed Samson to the Philistines.","A woman in the Wadi of Sorek who coaxed out the secret of a strongman’s strength and had his hair cut off.","Often linked to “delicate” or “weakened.” From a Hebrew root meaning “to be low or weak.”"],"Saul":["Father-in-law of King David and the king before him.","A tall Benjaminite anointed by Samuel while searching for lost donkeys. He grew jealous of a young warrior and died on Mount Gilboa.","“Asked for.” From a Hebrew root meaning “to ask.” The people had asked for a king."],"Jonathan":["Best friend of King David.","Son of the first king. A brave warrior who loved his father’s rival as himself and died with his father on Mount Gilboa.","“The LORD has given.” From a Hebrew root meaning “to give,” joined to a short form of the divine name."],"Michal":["First wife of King David.","Daughter of the first king. She helped her husband escape through a window, and later scorned him for dancing before the Ark.","Possibly “Who is like God?”, a short form of a longer name. The meaning is uncertain."],"David":["Father of King Solomon.","A shepherd from Bethlehem who killed Goliath, became king of Israel, made Jerusalem his capital, and is traditionally credited with many psalms.","“Beloved.”"],"Goliath":["Giant killed by young David.","A Philistine champion from Gath, six cubits and a span tall, who challenged Israel’s army for forty days.","A Philistine name, probably not Hebrew. Its meaning is uncertain."],"Achish":["Philistine king who sheltered David.","King of Gath, in front of whom David pretended to be mad, and whom David later served as a vassal.","A Philistine name, not Hebrew. Its meaning is uncertain."],"Abigail":["Wife of King David.","The wise wife of the boorish Nabal. She brought David supplies and talked him out of bloodshed, and married him after Nabal’s death.","“My father is joy.” Built from the word for “father” and a root meaning “to rejoice.”"],"Abner":["Commander of King Saul’s army.","Saul’s cousin and general, who made Saul’s son king, then went over to David and was killed by Joab.","“My father is a lamp,” or “father of light.” Built from the word for “father” and the word for “lamp.”"],"Agag":["Amalekite king spared by King Saul.","Captured by Saul against God’s command to destroy Amalek, then put to death by Samuel.","The meaning is uncertain, and the name is probably not Hebrew. It may have been a royal title."],"Bathsheba":["Mother of King Solomon.","Wife of Uriah the Hittite. David saw her bathing and took her; later she secured the throne for her son.","“Daughter of the oath,” or “daughter of seven.” Built from the word for “daughter” and a Hebrew root."],"Uriah the Hittite":["Soldier in King David’s army and husband of Bathsheba.","A loyal warrior who would not go home while the army was in the field. David had him placed at the front to die.","“The LORD is my light.” From a Hebrew root meaning “light,” joined to a short form of the divine name."],"Nathan":["Prophet at King David’s court.","Told David the parable of the poor man’s lamb, saying, “That man is you!”, and helped crown Solomon.","“He gave.” From a Hebrew root meaning “to give.”"],"Absalom":["Son of King David who rebelled against him.","Strikingly handsome with heavy hair. He killed his brother for their sister’s sake, led a revolt, and died hanging from a tree.","“Father of peace.” Built from the word for “father” and a root meaning “peace.”"],"Joab":["Nephew and army commander of King David.","Son of Zeruiah, a ruthless general who killed Abner, Absalom and Amasa, and was put to death under Solomon.","“The LORD is father.” A short form of the divine name joined to the word for “father.”"],"Amnon":["Firstborn son of King David.","Violated his half-sister Tamar and was killed two years later by her brother Absalom.","“Faithful,” from the root of “amen.”"],"Tamar, daughter of David":["Daughter of King David.","Absalom’s full sister, violated by her half-brother Amnon. She tore her ornamented tunic in grief.","“Date palm.”"],"Mephibosheth":["Grandson of King Saul and son of Jonathan.","Lame in both feet since childhood, when his nurse fled in a panic. David restored his land and had him eat at the king’s table.","“From the mouth of shame.” Root ב־ו־שׁ, “shame.” The last part replaced the name of a pagan god in the original form of his name."],"Solomon":["Son of King David.","Asked God for wisdom, judged between two mothers, built the Temple in Jerusalem, and had seven hundred wives. Traditionally credited with Proverbs.","“Peace” or “his peace.” From a Hebrew root meaning “peace, wholeness.” He was also given a second name meaning “beloved of the LORD.”"],"Adonijah":["Son of King David who tried to take the throne.","David’s fourth son, who proclaimed himself king in his father’s old age. He was later put to death after asking for Abishag.","“The LORD is my lord.” From a Hebrew root meaning “lord,” joined to a short form of the divine name."],"The Queen of Sheba":["Visited King Solomon.","A ruler from a distant land who came with spices, gold and precious stones to test the king with hard questions.","She is never named in the text. The hint points to her land, probably in southern Arabia."],"Jesse":["Father of King David.","A man of Bethlehem whose sons passed before Samuel; the youngest, out tending the sheep, was anointed.","The meaning is uncertain; often linked to the Hebrew word for “there is,” as “gift” or “existence.”"],"Zadok":["Priest who anointed King Solomon.","A priest loyal to David through Absalom’s revolt. His descendants served as High Priests in the Temple.","“Righteous.”"],"Jeroboam":["Rebelled against King Solomon and became the first king of northern Israel.","An Ephraimite official promised ten tribes by the prophet Ahijah. He set up golden calves at Bethel and Dan.","“May the people increase.” Root ר־ב־ב, “to be many,” joined to the word for “people.”"],"Rehoboam":["Son of King Solomon.","Rejected the elders’ advice and answered harshly, “My father flogged you with whips, but I will flog you with scorpions.” Ten tribes broke away.","“The people are enlarged.” Root ר־ח־ב, “wide,” joined to the word for “people.”"],"Ahab":["King of Israel opposed by the prophet Elijah.","Married Jezebel, promoted Baal worship, and took Naboth’s vineyard. He died in battle at Ramoth-gilead.","“Father’s brother.” Built from the words for “brother” and “father.”"],"Jezebel":["Enemy of the prophet Elijah.","A Phoenician princess who married the king of Israel, killed the LORD’s prophets, framed Naboth, and was thrown from a window.","Probably “Where is the prince?”, a cry used in Baal worship. The Hebrew may twist it into “no exaltation,” root."],"Elijah":["Teacher of the prophet Elisha.","A prophet from Gilead who stopped the rain, defeated the prophets of Baal on Mount Carmel, and went up to heaven in a whirlwind.","“My God is the LORD.” A word for God joined to a short form of the divine name."],"Elisha":["Disciple and successor of the prophet Elijah.","Called away from plowing, he received a double portion of his master’s spirit, parted the Jordan, and performed many miracles.","“God is salvation.” From a Hebrew root meaning “to save,” joined to a word for God."],"Jehu":["Anointed to wipe out King Ahab’s dynasty.","An army commander who drove “like a madman,” killed the kings of Israel and Judah, and had Jezebel thrown from a window.","“The LORD is He.” A short form of the divine name joined to the word for “he.”"],"Athaliah":["Daughter of King Ahab who ruled Judah.","After her son’s death she killed the royal heirs and ruled Judah for six years, until the hidden prince Joash was crowned.","Possibly “The LORD is exalted”; the root is uncertain."],"Hazael":["King of Aram whose rise Elisha foresaw.","An Aramean officer whom Elisha foresaw would become king and attack Israel cruelly. He smothered his master and took the throne.","“God has seen.” From a Hebrew root meaning “to see,” joined to a word for God."],"Hezekiah":["King of Judah in the days of the prophet Isaiah.","A reforming king who trusted God when Assyria besieged Jerusalem. When he fell ill, God added fifteen years to his life.","“The LORD strengthens.” From a Hebrew root meaning “strong,” joined to a short form of the divine name."],"Sennacherib":["Assyrian king who besieged Jerusalem in King Hezekiah’s time.","Conquered Judah’s fortified towns and mocked the God of Israel. An angel struck down his army, and his own sons later murdered him.","Akkadian, not Hebrew. It means “the moon god has replaced the brothers.”"],"Josiah":["Descendant of King David who led a great reform.","Became king at eight. When the scroll of the Teaching was found in the Temple he purged idolatry and held a great Passover; he died at Megiddo.","The meaning is uncertain; often explained as “the LORD supports” or “the LORD heals.”"],"Manasseh, king of Judah":["Son of King Hezekiah.","Became king at twelve and reigned fifty-five years, the longest in Judah. He rebuilt the pagan altars and shed much innocent blood.","“Causing to forget.” From a Hebrew root meaning “to forget.” A much earlier figure in Genesis bore the same name."],"Zedekiah":["Last king of Judah, in the time of Jeremiah.","Installed by Nebuchadnezzar, he rebelled. When Jerusalem fell he was captured, his sons were killed before him, and he was blinded.","“The LORD is my righteousness.” From a Hebrew root meaning “righteous,” joined to a short form of the divine name. He was born with a different name, which his overlord changed."],"Gedaliah":["Governor appointed by Nebuchadnezzar after Jerusalem fell.","Protector of Jeremiah who governed the remnant at Mizpah and was assassinated. A fast day in the Jewish calendar recalls his murder.","“The LORD is great.” From a Hebrew root meaning “great,” joined to a short form of the divine name."],"Shishak":["King of Egypt who sheltered Jeroboam and attacked Solomon’s son.","Marched on Jerusalem in Rehoboam’s fifth year and carried off the treasures of the Temple and palace, including Solomon’s gold shields.","Egyptian, not Hebrew. The meaning is uncertain."],"Isaiah":["Prophet in the days of King Hezekiah.","Saw the LORD enthroned with seraphs calling “Holy, holy, holy,” counseled kings during the Assyrian crisis, and prophesied comfort and redemption.","“The LORD is salvation.” From a Hebrew root meaning “to save,” joined to a short form of the divine name."],"Jeremiah":["Prophet who warned of Jerusalem’s destruction by Nebuchadnezzar.","A priest from Anathoth called as a youth. He wore a yoke, was lowered into a pit, and lived to see the city fall. Lamentations is traditionally linked to him.","“The LORD exalts” or “establishes.” From a Hebrew root meaning “high,” joined to a short form of the divine name."],"Baruch":["Scribe of the prophet Jeremiah.","Wrote down Jeremiah’s words, read the scroll in the Temple, and wrote it again after the king burned it.","“Blessed.”"],"Hosea":["Prophet in the time of Isaiah.","Told to marry an unfaithful wife as a sign of Israel’s betrayal of God. He gave his children names that were messages to the nation.","“Salvation.” From a Hebrew root meaning “to save,” the same root found in several prophets’ names."],"Jonah":["Prophet sent to the great city of Nineveh.","Fled by ship toward Tarshish, was swallowed by a huge fish, and finally preached to Nineveh, which repented.","“Dove.”"],"Amos":["Prophet in the days of King Uzziah.","A sheep breeder from Tekoa who denounced injustice in the northern kingdom: “Let justice well up like water.”","“Burden” or “carried.” From a Hebrew root meaning “to load.”"],"Ahaz":["Father of King Hezekiah.","King of Judah who refused to ask Isaiah for a sign, passed his son through the fire, and turned to Assyria for help.","“He has grasped.” From a Hebrew root meaning “to seize.”"],"Uzziah":["Grandfather of King Hezekiah.","A strong king of Judah for fifty-two years who grew proud, burned incense in the Temple, and was struck with a skin disease. Isaiah’s great vision came in the year he died.","“The LORD is my strength.” From a Hebrew root meaning “strong,” joined to a short form of the divine name. Kings also calls him by a second name meaning “the LORD has helped.”"],"Micaiah":["Prophet who defied King Ahab.","Hated by the king because he “never prophesies anything good” for him, he foretold defeat when four hundred prophets promised victory, and was jailed.","“Who is like the LORD?”, a question built into a name."],"Jehoiakim":["King of Judah in the time of Jeremiah.","Installed by Pharaoh Neco. He cut up Jeremiah’s scroll and burned it in a brazier.","“The LORD raises up.” From a Hebrew root meaning “to rise,” joined to a short form of the divine name. Pharaoh gave him this name in place of his birth name."],"Omri":["Father of King Ahab.","An army commander who became king of Israel after a civil war and built Samaria as his capital.","The meaning is uncertain; sometimes linked to the word for “sheaf.”"],"Hilkiah":["High priest under King Josiah.","Found the scroll of the Teaching while the Temple was being repaired, which sparked a great reform.","“My portion is the LORD.” From a Hebrew root meaning “portion,” joined to a short form of the divine name."],"Micah":["Prophet in the days of King Hezekiah.","A prophet from Moresheth who foretold Jerusalem’s ruin and a ruler from Bethlehem, and taught “to do justice and to love goodness, and to walk modestly with your God.”","“Who is like the LORD?”, a shortened form of a question built into a name."],"Nebuchadnezzar":["King of Babylon who took Daniel into exile.","Conquered Jerusalem and destroyed the Temple. He set up a golden statue, threw Daniel’s friends into the furnace, and for a time lived like an animal.","Akkadian, not Hebrew. It means “O god, protect my heir.”"],"Ezekiel":["Prophet exiled to Babylon with King Jehoiachin.","A priest among the exiles by the Chebar Canal who saw the divine chariot and the valley of dry bones, and envisioned a future Temple.","“God strengthens.” From a Hebrew root meaning “strong,” joined to a word for God."],"Esther":["Cousin and adopted daughter of Mordecai.","An orphan who became queen of Persia, hid her identity, and risked her life to save her people from Haman. Her story is read on Purim.","Probably Persian for “star.” Tradition connects it to a Hebrew root meaning “hiding.” She also had a Hebrew name meaning “myrtle.”"],"Mordecai":["Cousin of Queen Esther.","A Benjaminite at the king’s gate who refused to bow to Haman, uncovered a plot against the king, and was paraded on the king’s horse.","Probably from the name of Babylon’s chief god. There is no Hebrew root."],"Haman":["Enemy of Queen Esther and Mordecai.","The Agagite vizier who cast lots (pur) to destroy the Jews, and was impaled on the stake he had prepared.","Probably Persian or Elamite, with an uncertain meaning. There is no Hebrew root."],"Ahasuerus":["Husband of Queen Esther.","The Persian king who ruled 127 provinces from India to Nubia, deposed his first queen, and let the Jews defend themselves.","Persian, not Hebrew. It is often explained as “ruler of heroes.”"],"Vashti":["Queen before Esther.","Refused to appear before the king’s drunken guests and was removed as queen.","Probably Persian, often explained as “the beautiful” or “the best.” There is no Hebrew root."],"Daniel":["Taken into exile in Babylon by Nebuchadnezzar.","A young Judean noble who kept the dietary laws at court, interpreted dreams and the writing on the wall, and survived the lions’ den.","“God is my judge.” From a Hebrew root meaning “to judge,” joined to a word for God. At court he was given a Babylonian name."],"Belshazzar":["Babylonian king in the time of Daniel.","Feasted with the vessels from the Temple, saw a hand write on the wall, and was killed that same night.","Akkadian, not Hebrew. It means “O god, protect the king.”"],"Cyrus":["Persian king who let the Jews return to rebuild the Temple.","Conquered Babylon and decreed the exiles’ return. Isaiah calls him the LORD’s “anointed one.”","Persian, not Hebrew. The meaning is uncertain."],"Ezra":["Scribe who led a return from Babylon.","A priest and scribe expert in the Teaching of Moses, who read it publicly to the people and confronted the problem of foreign wives.","“Help.”"],"Nehemiah":["Governor of Judah in the time of Ezra.","The Persian king’s cupbearer, who received permission to rebuild Jerusalem’s walls and finished them in fifty-two days despite opposition.","“The LORD comforts.” From a Hebrew root meaning “to comfort,” joined to a short form of the divine name."],"Zerubbabel":["Descendant of King David who led the return from Babylon.","Governor of Judah who led the first return and laid the Temple’s foundation, encouraged by the prophets Haggai and Zechariah.","“Seed of Babylon.” Root ז־ר־ע, “seed,” joined to the name of the city where he was born."],"Tobiah":["Opponent of Nehemiah.","An Ammonite official who mocked the rebuilding of Jerusalem’s walls and was later thrown out of a chamber in the Temple.","“The LORD is good.” From a Hebrew root meaning “good,” joined to a short form of the divine name."],"Zechariah":["Prophet alongside Haggai in the days of Zerubbabel.","Saw night visions of horses, a golden lampstand and a flying scroll, and urged the returned exiles to rebuild the Temple.","“The LORD remembers.” From a Hebrew root meaning “to remember,” joined to a short form of the divine name."]};
+const usedOf=o=>o?(o.guesses||[]).length+HINT_COST*((o.hints||[]).length):0;
+const usedNow=()=>usedOf(dg);
+const fold=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[’'`]/g,"").toLowerCase();
+function todayStr(d=new Date()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
+function dayNum(s){const [y,m,d]=s.split("-").map(Number),[ey,em,ed]=DG.epoch.split("-").map(Number);return Math.round((Date.UTC(y,m-1,d)-Date.UTC(ey,em-1,ed))/864e5)+1}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+/* Daily answer order, frozen so adding characters never changes past or current days. New daily characters go at the END. */
+const DAILY_ORDER=["Haman", "Enoch", "Ruth", "Jehu", "Judah", "Nathan", "Balak", "Abraham", "Michal", "Delilah", "Jonathan", "Hannah", "Rebekah", "Zadok", "Jeroboam", "Abel", "Belshazzar", "Eli", "Cyrus", "Jephthah", "Mephibosheth", "Balaam", "Goliath", "Jehoiakim", "Aaron", "Samuel", "Methuselah", "Cain", "Vashti", "Bathsheba", "Ahab", "Dinah", "Leah", "Jael", "Eglon", "Tamar, Judah’s daughter-in-law", "Jezebel", "David", "The Queen of Sheba", "Amnon", "Jeremiah", "Boaz", "Caleb", "Ahasuerus", "Laban", "Agag", "Amos", "Zipporah", "Sarah", "Athaliah", "Hezekiah", "Esau", "Ehud", "Tamar, daughter of David", "Ezra", "Nehemiah", "Saul", "Zerubbabel", "Naomi", "Elisha", "Joshua", "Potiphar", "Daniel", "Abigail", "Rehoboam", "Ahaz", "Hagar", "Deborah", "Jacob", "Reuben", "Samson", "Zedekiah", "Jonah", "Abner", "Josiah", "Mordecai", "Nebuchadnezzar", "Phinehas", "Levi", "Ezekiel", "Adam", "Korah", "Noah", "Jethro", "Joseph", "Barak", "Gideon", "Rahab", "Esther", "Miriam", "Bezalel", "Absalom", "Uriah the Hittite", "Sennacherib", "Joab", "Eve", "Benjamin", "Isaac", "Pharaoh of the Exodus", "Rachel", "Hosea", "Seth", "Ishmael", "Elijah", "Moses", "Solomon", "Isaiah", "Achan", "Simeon", "Lot", "Jesse", "Uzziah", "Melchizedek", "Shechem", "Zechariah", "Manasseh, son of Joseph", "Ephron the Hittite", "Lamech", "Ephraim", "Micah", "Asher", "Manasseh, king of Judah", "Terah", "Jochebed", "Issachar", "Dan", "Zebulun", "Ham", "Shem", "Gad", "Japheth", "Naphtali"];
+const POOL=(()=>{const by=new Map(CHARS.map(c=>[c.name,c]));const p=DAILY_ORDER.map(n=>by.get(n)).filter(Boolean);CHARS.forEach(c=>{if(c.daily&&!DAILY_ORDER.includes(c.name))p.push(c)});return p})();
+/* Rounds: round 0 is DAILY_ORDER as written. Each later round uses every daily character once,
+   in a fresh fixed order, and no character returns sooner than MIN_GAP days after its last appearance. */
+const MIN_GAP=60;
+function fnv(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+const ROUNDS=[POOL];
+function roundOrder(k){
+  if(ROUNDS[k])return ROUNDS[k];
+  const prev=roundOrder(k-1),L=POOL.length,G=Math.min(MIN_GAP,Math.floor(L/2));
+  const pPos=new Map(prev.map((c,i)=>[c.name,i]));
+  const arr=POOL.slice().sort((a,b)=>fnv(a.name+"#"+k)-fnv(b.name+"#"+k)||a.name.localeCompare(b.name));
+  const ok=(c,q)=>L-pPos.get(c.name)+q>=G;
+  for(let q=0;q<G;q++){
+    if(ok(arr[q],q))continue;
+    for(let r=G;r<L;r++){if(ok(arr[r],q)){[arr[q],arr[r]]=[arr[r],arr[q]];break}}
+  }
+  ROUNDS[k]=arr;return arr;
+}
+function answerFor(s){const i=dayNum(s)-1,L=POOL.length;if(i<0)return POOL[((i%L)+L)%L];return roundOrder(Math.floor(i/L))[i%L]}
+function loadStore(){try{return JSON.parse(localStorage.getItem(DG.key))||{days:{}}}catch(e){return {days:{}}}}
+function saveStore(st){try{localStorage.setItem(DG.key,JSON.stringify(st))}catch(e){}}
+let dg=null;
+
+function compare(g,a){
+  return {
+    part:g.part===a.part?"hit":g.parts.some(p=>a.parts.includes(p))?"near":"miss",
+    book:g.book===a.book?"hit":g.books.some(b=>a.books.includes(b))?"near":"miss",
+    gender:g.gender===a.gender?"hit":"miss",
+    nation:g.nation===a.nation?"hit":"miss",
+    era:g.era==null||a.era==null?(g.era===a.era?"hit":"miss"):g.era===a.era?"hit":Math.abs(g.era-a.era)===1?"near":"miss",
+    eraDir:g.era==null||a.era==null||g.era===a.era?"":a.era>g.era?"up":"down",
+    role:g.role===a.role?"hit":g.roles.some(x=>a.roles.includes(x))?"near":"miss",
+    tribe:g.tribe===a.tribe?"hit":"miss",
+    mentions:g.mentions===a.mentions?"hit":Math.abs(g.mentions-a.mentions)<=Math.max(3,0.25*Math.max(g.mentions,a.mentions))?"near":"miss",
+    dir:a.mentions>g.mentions?"up":a.mentions<g.mentions?"down":""
+  };
+}
+const byName=n=>CHARS.find(c=>c.name===n);
+
+function openDaily(){
+  const date=todayStr(),store=loadStore(),saved=store.days[date];
+  dg={mode:"daily",date,answer:answerFor(date),guesses:saved?saved.guesses.filter(n=>byName(n)):[],hints:saved&&saved.hints?saved.hints.slice():[],done:saved?saved.done:false,won:saved?saved.won:false,store};
+  setModeUI();
+  $("#dNum").textContent=`No. ${dayNum(date)} · ${new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"})}`;
+  $("#dGuess").value="";$("#dErr").hidden=true;renderSuggest();
+  if(dg.done){renderDailyResults();show("dailyres")}else{renderBoard();show("daily");}
+}
+const PK="tqb-practice-v1";
+function loadPrac(){try{return JSON.parse(localStorage.getItem(PK))||{}}catch(e){return {}}}
+function savePrac(p){try{localStorage.setItem(PK,JSON.stringify(p))}catch(e){}}
+let pracMem={};
+function getPrac(){const p=loadPrac();return Object.keys(p).length?p:pracMem}
+function setPrac(p){pracMem=p;savePrac(p)}
+function openPractice(forceNew){
+  const P=getPrac(),cur=P.round&&byName(P.round.answer);
+  const today=answerFor(todayStr());
+  let round;
+  if(!forceNew&&cur&&cur!==today&&!P.round.done){round=P.round}
+  else{
+    const recent=P.recent||[];
+    let pool=POOL.filter(c=>c!==today&&!recent.includes(c.name));
+    if(!pool.length)pool=POOL.filter(c=>c!==today);
+    const ans=pool[Math.floor(Math.random()*pool.length)];
+    round={answer:ans.name,guesses:[],hints:[],done:false,won:false,counted:false};
+    P.recent=[ans.name,...recent].slice(0,25);P.round=round;setPrac(P);
+  }
+  dg={mode:"practice",date:todayStr(),answer:byName(round.answer),guesses:round.guesses.filter(n=>byName(n)),hints:(round.hints||[]).slice(),done:round.done,won:round.won,gaveUp:!!round.gaveUp,store:loadStore()};
+  setModeUI();
+  const t=P.tally||{};
+  $("#dNum").textContent=`Practice round ${(t.played||0)+(dg.done?0:1)} · doesn’t count toward your daily stats`;
+  $("#dGuess").value="";$("#dErr").hidden=true;renderSuggest();
+  if(dg.done){renderDailyResults();show("dailyres")}else{renderBoard();show("daily")}
+}
+function setUrl(view){try{const h=view==="intro"?location.pathname+location.search:"#"+view;if(("#"+view)!==location.hash||view==="intro")history.pushState(null,"",h)}catch(e){}}
+function go(view,forceNew){
+  setUrl(view);
+  if(view==="daily")openDaily();
+  else if(view==="practice")openPractice(!!forceNew);
+  else if(view==="stats")renderStatsPage();
+  else renderIntro();
+}
+function goMode(mode,forceNew){go(mode,forceNew)}
+let navForce=false;
+function endPractice(gaveUp){
+  dg.done=true;if(gaveUp){dg.won=false;dg.gaveUp=true}
+  persist();recordStats();renderBoard();
+  setTimeout(()=>{renderDailyResults();show("dailyres")},gaveUp?150:(dg.won?700:900));
+}
+function setModeUI(){
+  const p=dg.mode==="practice";
+  $("#mDaily").setAttribute("aria-selected",!p);$("#mPractice").setAttribute("aria-selected",p);
+  $("#pCtl").hidden=!p;
+}
+function persist(){if(dg.mode==="practice"){const P=getPrac();P.round={answer:dg.answer.name,guesses:dg.guesses,hints:dg.hints,done:dg.done,won:dg.won,gaveUp:!!dg.gaveUp,counted:P.round&&P.round.answer===dg.answer.name?P.round.counted:false};setPrac(P);return}dg.store.days[dg.date]={guesses:dg.guesses,hints:dg.hints,done:dg.done,won:dg.won};saveStore(dg.store)}
+
+function eraTile(g,r){const arrow=r.eraDir==="up"?"↑":r.eraDir==="down"?"↓":"";return `<div class="tile ${r.era}"><span class="tl">Era</span><span class="tv">${esc(g.eraName)}${arrow?`<span class="arr" aria-hidden="true">${arrow}</span>`:""}</span>${arrow?`<span class="sr-only">${r.eraDir==="up"?", today’s character is later":", today’s character is earlier"}</span>`:""}</div>`}
+function mentionTile(g,r){const arrow=r.dir==="up"?"↑":r.dir==="down"?"↓":"";const sr=r.dir==="up"?", today’s character is mentioned more":r.dir==="down"?", today’s character is mentioned less":", exact match";return `<div class="tile ${r.mentions}"><span class="tl">Mentions</span><span class="tv">${g.mentions}${arrow?`<span class="arr" aria-hidden="true">${arrow}</span>`:""}</span><span class="sr-only">${sr}</span></div>`}
+function tileHTML(label,val,res){return `<div class="tile ${res}"><span class="tl">${label}</span><span class="tv">${esc(val)}</span></div>`}
+function renderBoard(){
+  const a=dg.answer;
+  const u=usedNow();$("#dCount").textContent=`Guess ${Math.min(u+1,DG.max)} of ${DG.max}`;
+  $("#dLeft").style.width=(u/DG.max*100)+"%";
+  renderHints();
+  $("#dBoard").innerHTML=dg.guesses.length?dg.guesses.slice().reverse().map((n,ri)=>{
+    const g=byName(n),r=compare(g,a),i=dg.guesses.length-ri;
+    return `<div class="grow"><div class="gname"><span class="gi">${i}</span>${esc(g.name)}</div><div class="tiles">${tileHTML("Book",g.book,r.book)}${eraTile(g,r)}${tileHTML("Role",g.role,r.role)}${tileHTML("Gender",g.gender,r.gender)}${tileHTML("Nation",g.nation,r.nation)}${mentionTile(g,r)}</div></div>`}).join(""):`<p class="hint" style="text-align:center;padding:18px 0">Your guesses will appear here.</p>`;
+  renderKnown();
+  $("#dForm").hidden=dg.done;$("#dDoneBar").hidden=!dg.done;
+  $("#pCtl").hidden=dg.mode!=="practice"||dg.done;$("#dDoneNew").hidden=dg.mode!=="practice";
+  if(dg.done)$("#dCount").textContent=dg.won?`Solved in ${usedNow()}`:dg.gaveUp?"Answer revealed":`All ${DG.max} guesses used`;
+}
+function renderKnown(){
+  const a=dg.answer,gs=dg.guesses.map(byName);
+  const rows=[];
+  const hitPart=gs.find(g=>compare(g,a).part==="hit");
+  const noPart=[...new Set(gs.filter(g=>compare(g,a).part==="miss").flatMap(g=>g.parts))];
+
+  const hitBook=gs.find(g=>compare(g,a).book==="hit");
+  const noBook=[...new Set(gs.filter(g=>compare(g,a).book==="miss").map(g=>g.book))];
+  const nearBook=gs.filter(g=>compare(g,a).book==="near").map(g=>g.name);
+  rows.push(["Book",hitBook?`<b>${hitBook.book}</b>`:[nearBook.length?`Also appears in a book with ${nearBook.map(esc).join(", ")}`:"",noBook.length?`Not ${noBook.join(", ")}`:""].filter(Boolean).join(". ")||"—"]);
+  const gk=gs.find(g=>compare(g,a).gender==="hit"),gm=gs.find(g=>compare(g,a).gender==="miss");
+  rows.push(["Gender",gk?`<b>${gk.gender}</b>`:gm?`<b>${gm.gender==="Male"?"Female":"Male"}</b>`:"—"]);
+  const nk=gs.find(g=>compare(g,a).nation==="hit"),nm=[...new Set(gs.filter(g=>compare(g,a).nation==="miss").map(g=>g.nation))];
+  rows.push(["Nation",nk?`<b>${nk.nation}</b>`:nm.length?`Not ${nm.join(", ")}`:"—"]);
+  const eraHit=gs.find(g=>compare(g,a).era==="hit"&&g.era!=null);
+  const eLo=gs.filter(g=>compare(g,a).eraDir==="up").map(g=>g.era),eHi=gs.filter(g=>compare(g,a).eraDir==="down").map(g=>g.era);
+  const lo2=eLo.length?Math.max(...eLo)+1:null,hi2=eHi.length?Math.min(...eHi)-1:null;
+  rows.splice(1,0,["Era",eraHit?`<b>${eraHit.eraName}</b>`:lo2!=null&&hi2!=null?(lo2===hi2?`<b>${ERAS[lo2]}</b>`:`${ERAS[lo2]} to ${ERAS[hi2]}`):lo2!=null?`${ERAS[lo2]} or later`:hi2!=null?`${ERAS[hi2]} or earlier`:"—"]);
+  const roleHit=gs.find(g=>compare(g,a).role==="hit"),roleNear=[...new Set(gs.filter(g=>compare(g,a).role==="near").flatMap(g=>g.roles))],roleNo=[...new Set(gs.filter(g=>compare(g,a).role==="miss").flatMap(g=>g.roles))];
+  rows.splice(2,0,["Role",roleHit?`<b>${roleHit.role}</b>`:[roleNear.length?`Shares a role with ${roleNear.join(" or ")}`:"",roleNo.length?`Not ${roleNo.join(", ")}`:""].filter(Boolean).join(". ")||"—"]);
+  const trHit=gs.find(g=>compare(g,a).tribe==="hit"),trNo=[...new Set(gs.filter(g=>compare(g,a).tribe==="miss").map(g=>g.tribe))];
+
+  const ups=gs.filter(g=>compare(g,a).dir==="up").map(g=>g.mentions),downs=gs.filter(g=>compare(g,a).dir==="down").map(g=>g.mentions),exact=gs.find(g=>g.mentions===a.mentions);
+  const lo=ups.length?Math.max(...ups)+1:null,hi=downs.length?Math.min(...downs)-1:null;
+  rows.push(["Mentions",exact?`<b>${exact.mentions} verses</b>`:lo&&hi?`Between ${lo} and ${hi} verses`:lo?`More than ${lo-1} verses`:hi?`Fewer than ${hi+1} verses`:"—"]);
+  $("#dKnown").innerHTML=rows.map(r=>`<div class="krow"><span class="kl">${r[0]}</span><span class="kv">${r[1]}</span></div>`).join("");
+}
+function matches(q){
+  const f=fold(q.trim());if(!f)return [];
+  const used=new Set(dg?dg.guesses:[]);
+  const list=CHARS.filter(c=>!used.has(c.name)).map(c=>{const names=[c.name,...c.alias].map(fold);const starts=names.some(n=>n.startsWith(f)||n.split(/[\s,-]+/).some(w=>w.startsWith(f)));const has=names.some(n=>n.includes(f));return {c,score:starts?2:has?1:0}}).filter(x=>x.score);
+  return list.sort((x,y)=>y.score-x.score||x.c.name.localeCompare(y.c.name)).slice(0,6).map(x=>x.c);
+}
+let sugIdx=0;
+function renderSuggest(){
+  const q=$("#dGuess").value,ms=matches(q),box=$("#dSug");
+  if(!q.trim()||!ms.length){box.hidden=true;box.innerHTML="";if(q.trim()&&!ms.length){box.hidden=false;box.innerHTML=`<p class="hint" style="padding:10px 12px">No character by that name in the game.</p>`}return}
+  sugIdx=Math.min(sugIdx,ms.length-1);
+  box.hidden=false;
+  box.innerHTML=ms.map((c,i)=>`<button type="button" class="sug${i===sugIdx?" on":""}" data-n="${esc(c.name)}" role="option" aria-selected="${i===sugIdx}">${esc(c.name)}${c.alias.length?` <span class="hint">(${c.alias.map(esc).join(", ")})</span>`:""}</button>`).join("");
+}
+let hintPending=null;
+function renderHints(){
+  if(!dg)return;
+  const left=HINT_KINDS.length-dg.hints.length,remain=DG.max-usedNow(),canAfford=remain>HINT_COST;
+  $("#hintCount").textContent=dg.hints.length?`${dg.hints.length} used, ${left} left`:`3 available, ${HINT_COST} guesses each`;
+  $("#hintBtns").innerHTML=HINT_KINDS.map((h,k)=>{
+    const used=dg.hints.includes(k),pend=hintPending===k&&!used;
+    const dis=used||dg.done||!canAfford;
+    return `<button type="button" class="hb-btn${used?" used":""}${pend?" pending":""}" data-k="${k}" ${dis?"disabled":""} aria-pressed="${used}">
+      <span class="hb-l">${h.label}</span><span class="hb-s">${used?"Used":pend?`Tap again to use (−${HINT_COST})`:`−${HINT_COST} guesses`}</span></button>`}).join("");
+  const hs=HINTS[dg.answer.name]||[];
+  $("#hintUsed").innerHTML=dg.hints.map(k=>`<div class="hb-card"><span class="hb-k">${HINT_KINDS[k].label}</span><p>${esc(hs[k]||"")}</p></div>`).join("");
+  const note=$("#hintNote");
+  if(!dg.done&&left>0&&!canAfford){note.textContent=`Not enough guesses left for a hint. Each hint costs ${HINT_COST}, and you need at least one guess after it.`;note.hidden=false}
+  else note.hidden=true;
+}
+function useHint(k){
+  if(!dg||dg.done||dg.hints.includes(k)||DG.max-usedNow()<=HINT_COST)return;
+  if(hintPending!==k){hintPending=k;renderHints();return}
+  hintPending=null;dg.hints.push(k);persist();renderBoard();
+}
+$("#hintBtns").addEventListener("click",e=>{const b=e.target.closest(".hb-btn");if(b&&!b.disabled)useHint(+b.dataset.k)});
+function submitGuess(name){
+  const err=$("#dErr");
+  const c=byName(name);
+  if(!c){err.textContent="Choose a character from the list.";err.hidden=false;return}
+  if(dg.guesses.includes(c.name)){err.textContent="You already guessed that character.";err.hidden=false;return}
+  err.hidden=true;hintPending=null;dg.guesses.push(c.name);
+  $("#dGuess").value="";sugIdx=0;renderSuggest();
+  if(c.name===dg.answer.name){dg.done=true;dg.won=true}
+  else if(usedNow()>=DG.max){dg.done=true;dg.won=false}
+  persist();renderBoard();
+  if(dg.done){recordStats();setTimeout(()=>{renderDailyResults();show("dailyres")},dg.won?700:900)}
+}
+$("#mDaily").addEventListener("click",()=>goMode("daily"));
+$("#mPractice").addEventListener("click",()=>{if(dg&&dg.mode==="practice"&&!dg.done)return;goMode("practice")});
+$("#pNew").addEventListener("click",()=>goMode("practice",true));
+$("#pReveal").addEventListener("click",()=>{if(dg&&dg.mode==="practice"&&!dg.done)endPractice(true)});
+$("#dDoneNew").addEventListener("click",()=>goMode("practice",true));
+$("#dGuess").addEventListener("input",()=>{sugIdx=0;$("#dErr").hidden=true;renderSuggest()});
+$("#dGuess").addEventListener("keydown",e=>{
+  const ms=matches($("#dGuess").value);
+  if(e.key==="ArrowDown"){e.preventDefault();sugIdx=Math.min(sugIdx+1,Math.max(ms.length-1,0));renderSuggest()}
+  else if(e.key==="ArrowUp"){e.preventDefault();sugIdx=Math.max(sugIdx-1,0);renderSuggest()}
+  else if(e.key==="Enter"){e.preventDefault();const exact=CHARS.find(c=>fold(c.name)===fold($("#dGuess").value.trim()));submitGuess(exact?exact.name:(ms[sugIdx]||{}).name)}
+});
+$("#dSug").addEventListener("click",e=>{const b=e.target.closest(".sug");if(b)submitGuess(b.dataset.n)});
+$("#dForm").addEventListener("submit",e=>{e.preventDefault();const v=$("#dGuess").value,exact=CHARS.find(c=>fold(c.name)===fold(v.trim()));const ms=matches(v);submitGuess(exact?exact.name:(ms[sugIdx]||{}).name)});
+
+function recordStats(){
+  if(dg.mode==="practice"){
+    const P=getPrac();if(!P.round||P.round.answer!==dg.answer.name||P.round.counted)return;
+    const t=P.tally||{played:0,won:0,guessSum:0};t.played++;if(dg.won){t.won++;t.guessSum+=usedNow()}
+    P.tally=t;P.round.counted=true;setPrac(P);return;
+  }
+  const st=dg.store;st.stats=st.stats||{};
+  if(st.stats.last===dg.date)return;
+  const s=st.stats;s.played=(s.played||0)+1;s.won=(s.won||0)+(dg.won?1:0);
+  const y=new Date();y.setDate(y.getDate()-1);const yd=todayStr(y);
+  s.streak=dg.won?((s.lastWin===yd?s.streak||0:0)+1):0;if(dg.won)s.lastWin=dg.date;
+  s.best=Math.max(s.best||0,s.streak);
+  s.dist=s.dist||{};const k=dg.won?String(usedNow()):"X";s.dist[k]=(s.dist[k]||0)+1;
+  s.last=dg.date;saveStore(st);
+}
+function renderDailyResults(){
+  const a=dg.answer,n=usedNow(),gs=dg.guesses.map(byName),hc=dg.hints.length;
+  const hintNote=hc?` That includes ${hc} hint${hc===1?"":"s"}, worth ${hc*HINT_COST} guesses.`:"";
+  $("#rBigOf").textContent=`of ${DG.max} guesses`;
+  const p=dg.mode==="practice";
+  $("#rTitle").textContent=dg.won?(n===1?"First try!":`Solved in ${n}`):dg.gaveUp?"Answer revealed":"Out of guesses";
+  $("#rSub").textContent=(p?"Practice round. ":"")+(dg.won?`You found the character in ${n} of ${DG.max} guesses.${hintNote}`:dg.gaveUp?`You revealed the answer after ${n} guess${n===1?"":"es"}.`:`You used all ${DG.max} guesses. Here’s who it was.`);
+  $("#rStatsPanel").hidden=p;$("#rAgain").hidden=!p;$("#rPractice").hidden=p;$("#rDaily").hidden=!p;
+  document.querySelector("#v-dailyres .who .hint").textContent=p?"The character was":"Today’s character";
+  $("#rBig").textContent=dg.won?n:"X";
+  $("#rName").textContent=a.name;
+  $("#rDesc").textContent=a.desc;
+  $("#rFacts").innerHTML=[["Book",a.books.join(", ")],["Era",a.eraName],["Role",a.roles.join(", ")],["Gender",a.gender],["Nation",a.nation],["Mentioned in",`${a.mentions} verse${a.mentions===1?"":"s"}`]].map(f=>`<div><span class="kl">${f[0]}</span><span>${esc(f[1])}</span></div>`).join("");
+  $("#rLink").href=sefariaUrl(a.ref);$("#rLink").innerHTML=`Read ${esc(a.ref)} <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>`;
+  const first=k=>{const i=gs.findIndex(g=>compare(g,a)[k]==="hit");return i<0?null:i+1};
+  const steps=[["book","Book"],["era","Era"],["role","Role"],["gender","Gender"],["nation","Nation"]].map(([k,l])=>({k,l,at:first(k)}));
+  $("#rSteps").innerHTML=steps.map(s=>`<div class="step ${s.at?"got":""}"><span class="sl">${s.l}</span><span class="sv">${s.at?`Guess ${s.at}`:"Not found"}</span><span class="track"><i style="width:${s.at?Math.max(8,(1-(s.at-1)/DG.max)*100):0}%"></i></span></div>`).join("");
+  $("#rGrid").innerHTML=gs.map(g=>{const r=compare(g,a);return `<div class="mini">${["book","era","role","gender","nation"].map(k=>`<i class="${r[k]}"></i>`).join("")}<i class="${r.mentions} marr">${r.dir==="up"?"↑":r.dir==="down"?"↓":""}</i><span>${esc(g.name)}</span></div>`}).join("")+dg.hints.map(k=>`<div class="mini hintmini"><b>Hint</b><span>${HINT_KINDS[k].label} (−${HINT_COST} guesses)</span></div>`).join("");
+  $("#rInsight").innerHTML=insight(steps,n);
+  const s=(dg.store.stats)||{};
+  fillStats("s",s);fillDist("sDist",s,dg.won?String(n):"X");
+}
+function insight(steps,n){
+  const got=steps.filter(s=>s.at),order=got.slice().sort((x,y)=>x.at-y.at);
+  const parts=[];
+  if(!got.length)return "None of the clues matched this time. Try opening with well-known figures from different eras to find the right time period quickly.";
+  const quick=order.filter(s=>s.at<=2).map(s=>s.l.toLowerCase().replace("tanakh","Tanakh"));
+  if(quick.length)parts.push(`You found the ${listJoin(quick)} within your first two guesses.`);
+  const book=steps.find(s=>s.k==="book"),part=steps.find(s=>s.k==="era"),nat=steps.find(s=>s.k==="nation");
+  if(part.at&&book.at&&book.at-part.at>=3)parts.push(`Once you had the right era, it took ${book.at-part.at} more guesses to find the book. Next time, try figures from different books of that era to narrow it faster.`);
+  else if(part.at&&book.at)parts.push(`You moved from the right era to the right book in ${book.at-part.at===0?"the same guess":book.at-part.at===1?"one guess":book.at-part.at+" guesses"}.`);
+  if(!book.at)parts.push("The book never matched. Yellow book tiles mean your guess shares a book with the answer, which is a strong hint to stay in that book.");
+  if(!nat.at)parts.push("The nation never matched, so the answer came from a people you didn’t try.");
+  else if(nat.at>4)parts.push(`The nation took until guess ${nat.at}. When most guesses are Israelite, trying a foreign figure early can rule a lot out.`);
+  if(dg.hints.length)parts.push(`You used ${dg.hints.length===1?"one hint":dg.hints.length+" hints"} (${dg.hints.map(k=>HINT_KINDS[k].label.toLowerCase()).join(", ")}).`);
+  if(dg.won){if(n<=3)parts.push("Excellent deduction.");else if(n<=6)parts.push("A solid, steady solve.");else parts.push("You got there. Every clue counted.")}
+  return parts.join(" ");
+}
+const listJoin=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+let cdDay=todayStr();
+function tickCountdown(){
+  const now=new Date(),t=new Date(now);t.setHours(24,0,0,0);
+  const s=Math.max(0,Math.floor((t-now)/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
+  const txt=`${h}:${String(m).padStart(2,"0")}:${String(x).padStart(2,"0")}`;
+  document.querySelectorAll(".cd").forEach(el=>el.textContent=txt);
+  const d=todayStr();
+  if(d!==cdDay){cdDay=d;if(dg&&dg.mode==="daily"&&(!$("#v-daily").hidden||!$("#v-dailyres").hidden))openDaily()}
+}
+tickCountdown();setInterval(tickCountdown,1000);
+$("#rShare").addEventListener("click",async()=>{
+  const a=dg.answer,sq={hit:"🟩",near:"🟨",miss:"⬜"};
+  const lines=dg.guesses.map(n=>{const r=compare(byName(n),a);return ["book","era","role","gender","nation"].map(k=>sq[r[k]]).join("")+(r.mentions==="hit"?"🟩":r.dir==="up"?"⬆️":"⬇️")});
+  let link="";try{if(/^https?:$/.test(location.protocol))link=location.origin+location.pathname.replace(/index\.html$/,"")}catch(e){}
+  const txt=`${dg.mode==="practice"?"Daily Tanakh · Practice":`Daily Tanakh No. ${dayNum(dg.date)}`} — ${dg.won?usedNow():"X"}/${DG.max}\n💡 ${dg.hints.length} hint${dg.hints.length===1?"":"s"} used\n${lines.join("\n")}\n\nPlay Daily Tanakh Character Guessing Game!${link?"\n"+link:""}`;
+  const btn=$("#rShare");
+  try{await navigator.clipboard.writeText(txt);btn.textContent="Copied"}catch(e){$("#rShareText").value=txt;$("#rShareText").hidden=false;$("#rShareText").select();btn.textContent="Copy the text below"}
+  setTimeout(()=>btn.textContent="Copy my result",2500);
+});
+$("#rBoard").addEventListener("click",()=>{renderBoard();show("daily")});
+
+$("#dToResults").addEventListener("click",()=>{renderDailyResults();show("dailyres")});
+$("#rAgain").addEventListener("click",()=>goMode("practice",true));
+$("#rPractice").addEventListener("click",()=>goMode("practice"));
+$("#rDaily").addEventListener("click",()=>goMode("daily"));
+
+function curStreak(s){if(!s||!s.streak)return 0;const y=new Date();y.setDate(y.getDate()-1);return (s.lastWin===todayStr()||s.lastWin===todayStr(y))?s.streak:0}
+function fillDist(id,s,mine){
+  const dist=s.dist||{},maxv=Math.max(1,...Object.values(dist));
+  $("#"+id).innerHTML=[...Array(DG.max)].map((_,i)=>String(i+1)).concat("X").map(k=>{const v=dist[k]||0;return `<div class="drow"><span>${k}</span><span class="dbar"><i class="${[v?"on":"",k===mine?"me":""].join(" ").trim()}" style="width:${Math.max(v/maxv*100,v?8:2)}%"></i></span><span class="dv">${v}</span></div>`}).join("");
+}
+function fillStats(p,s){
+  const played=s.played||0,won=s.won||0,dist=s.dist||{};
+  let sum=0;for(let k=1;k<=DG.max;k++)sum+=k*(dist[String(k)]||0);
+  $("#"+p+"Played").textContent=played;
+  $("#"+p+"Win").textContent=played?Math.round(won/played*100)+"%":"0%";
+  $("#"+p+"Avg").textContent=won?(sum/won).toFixed(1):"–";
+  $("#"+p+"Streak").textContent=curStreak(s);
+  $("#"+p+"Best").textContent=s.best||0;
+  let bestSolve=null;for(let k=1;k<=DG.max;k++){if(dist[String(k)]){bestSolve=k;break}}
+  $("#"+p+"BestSolve").textContent=bestSolve?bestSolve:"–";
+}
+function renderStatsPage(){
+  const st=loadStore(),s=st.stats||{},today=st.days[todayStr()];
+  fillStats("st",s);fillDist("stDist",s,today&&today.done?(today.won?String(usedOf(today)):"X"):null);
+  $("#stToday").textContent=!today||!today.guesses.length?"You haven’t played today’s game yet.":!today.done?`Today’s game is in progress: ${usedOf(today)} of ${DG.max} guesses used.`:today.won?`Today you solved it in ${usedOf(today)} guess${usedOf(today)===1?"":"es"}.`:"Today’s character got away. Try again tomorrow.";
+  $("#stPlay").textContent=today&&today.done?"See today’s result":today&&today.guesses.length?"Continue today’s game":"Play today’s game";
+  show("stats");
+}
+function renderIntro(){
+  const today=loadStore().days[todayStr()];
+  $("#playBtn").textContent=today&&today.done?"See today’s result":today&&today.guesses.length?"Continue today’s game":"Play today’s game";
+  show("intro");
+}
+
+function isDark(){const t=document.documentElement.getAttribute("data-theme");if(t)return t==="dark";try{return matchMedia("(prefers-color-scheme: dark)").matches}catch(e){return false}}
+function syncThemeBtn(){const d=isDark(),b=$("#themeBtn");b.classList.toggle("is-dark",d);b.setAttribute("aria-label",d?"Switch to light mode":"Switch to dark mode");b.title=d?"Light mode":"Dark mode"}
+$("#themeBtn").addEventListener("click",()=>{const next=isDark()?"light":"dark";document.documentElement.setAttribute("data-theme",next);try{localStorage.setItem("dt-theme",next)}catch(e){}syncThemeBtn()});
+try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",syncThemeBtn)}catch(e){}
+syncThemeBtn();
+
+/* ---------- Google sign-in and stats sync (works only on the Netlify site, where auth.js and /api/stats exist) ---------- */
+let authUser=null,syncTimer=null,applyingRemote=false,lastSync=null;
+function computeStats(days){
+  const s={played:0,won:0,streak:0,best:0,dist:{}};
+  Object.keys(days).filter(d=>days[d]&&days[d].done).sort().forEach(d=>{
+    const day=days[d];s.played++;
+    if(day.won){
+      s.won++;const y=new Date(d+"T12:00:00");y.setDate(y.getDate()-1);
+      s.streak=(s.lastWin===todayStr(y)?s.streak:0)+1;s.lastWin=d;
+      const k=String(usedOf(day));s.dist[k]=(s.dist[k]||0)+1;
+    }else{s.streak=0;s.dist.X=(s.dist.X||0)+1}
+    s.best=Math.max(s.best,s.streak);s.last=d;
+  });
+  return s;
+}
+function cleanDay(d){if(!d||typeof d!=="object")return null;return {guesses:Array.isArray(d.guesses)?d.guesses.filter(g=>typeof g==="string").slice(0,25):[],hints:Array.isArray(d.hints)?[...new Set(d.hints.filter(h=>Number.isInteger(h)&&h>=0&&h<=2))]:[],done:d.done===true,won:d.won===true&&d.done===true}}
+function mergeDays(a,b){const out={};[a||{},b||{}].forEach(src=>Object.entries(src).forEach(([date,day])=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return;const c=cleanDay(day);if(!c)return;const o=out[date];out[date]=!o?c:o.done!==c.done?(o.done?o:c):(usedOf(c)>usedOf(o)?c:o)}));return out}
+function applyRemote(days){
+  const st=loadStore();st.days=mergeDays(st.days,days);st.stats=computeStats(st.days);
+  applyingRemote=true;saveStore(st);applyingRemote=false;
+  if(dg&&dg.mode==="daily")dg.store=st;
+  return st;
+}
+async function api(method,body){
+  const r=await fetch("/api/stats",{method,credentials:"same-origin",headers:body?{"content-type":"application/json"}:{},body:body?JSON.stringify(body):undefined});
+  if(r.status===401){authUser=null;renderAccount();throw new Error("signed-out")}
+  if(!r.ok)throw new Error("http "+r.status);
+  return r.json();
+}
+function setSync(t){const el=$("#syncState");if(el)el.textContent=t}
+async function syncNow(){
+  if(!authUser)return;
+  setSync("Syncing…");$("#acctErr").hidden=true;
+  try{
+    const down=await api("GET");applyRemote(down.days);
+    const up=await api("PUT",{days:loadStore().days});applyRemote(up.days);
+    lastSync=new Date();setSync(`Synced at ${lastSync.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}.`);
+  }catch(e){if(e.message!=="signed-out"){setSync("");const er=$("#acctErr");er.textContent="Couldn’t sync just now. Your stats are still saved on this device, and they’ll sync next time.";er.hidden=false}}
+}
+function scheduleSync(){if(!authUser||applyingRemote)return;clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,1200)}
+const _saveStore=saveStore;
+saveStore=function(st){_saveStore(st);scheduleSync()};
+function renderAccount(){
+  const on=!!window.DTAuth;
+  $("#acct").hidden=!on;$("#privacyNote").hidden=!on;
+  $("#introAcct").hidden=!on||!!authUser;
+  if(!on)return;
+  $("#acctOut").hidden=!!authUser;$("#acctIn").hidden=!authUser;
+  if(authUser)$("#acctEmail").textContent=authUser.email||authUser.name||"your Google account";
+  $("#storeNote").textContent=authUser?"Stats are saved to your account and on this device.":"Stats are saved on this device and browser.";
+}
+$("#signInBtn").addEventListener("click",()=>{try{window.DTAuth.oauthLogin("google")}catch(e){const er=$("#acctErr");er.textContent="Sign-in isn’t available right now. Try again later.";er.hidden=false}});
+$("#signOutBtn").addEventListener("click",async()=>{try{await window.DTAuth.logout()}catch(e){}authUser=null;renderAccount();setSync("")});
+let authStarted=false;
+async function initAuth(){
+  if(authStarted||!window.DTAuth)return;authStarted=true;
+  renderAccount();
+  let res=null;
+  try{res=await window.DTAuth.handleAuthCallback()}catch(e){const er=$("#acctErr");er.textContent="Sign-in didn’t finish. Please try again.";er.hidden=false}
+  try{authUser=await window.DTAuth.getUser()}catch(e){authUser=null}
+  renderAccount();
+  window.DTAuth.onAuthChange((ev,user)=>{const was=!!authUser;authUser=user||null;renderAccount();if(!was&&authUser)syncNow()});
+  if(authUser){
+    await syncNow();
+    if(res&&res.type==="oauth")go("stats");else route();
+  }
+}
+document.addEventListener("dtauth-ready",initAuth);
+document.addEventListener("DOMContentLoaded",initAuth);
+function route(){
+  const h=location.hash;
+  if(h==="#practice")openPractice(false);
+  else if(h==="#daily"||h==="#play")openDaily();
+  else if(h==="#stats")renderStatsPage();
+  else renderIntro();
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;e.preventDefault();go(b.dataset.go)});
+window.addEventListener("popstate",route);
+window.addEventListener("hashchange",route);
+route();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "daily-tanakh",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/auth.js --bundle --format=iife --minify --target=es2019 --outfile=public/auth.js"
+  },
+  "dependencies": {
+    "@netlify/blobs": "11.1.12",
+    "@netlify/identity": "2.0.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "@netlify/functions": "6.2.0"
+  }
+}
