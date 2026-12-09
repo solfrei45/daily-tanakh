@@ -1,6 +1,10 @@
 // GET  /api/stats  -> the signed-in player's saved daily history
 // PUT  /api/stats  -> merge this device's history into the account and return the result
-import { getUser, verifyRequestOrigin } from '@netlify/identity'
+//
+// The browser sends its sign-in token in an "x-dt-auth" header and no cookies.
+// (Netlify's function runtime currently crashes with "Internal Error" whenever a
+// valid Identity token arrives as the nf_jwt cookie or an Authorization header,
+// so we check the token ourselves with the site's Identity service instead.)
 import { getStore } from '@netlify/blobs'
 import { mergeDays } from '../../lib/merge.mjs'
 
@@ -12,12 +16,35 @@ const json = (body, status = 200) =>
 
 const STORE = 'daily-tanakh-players'
 
-// Strong consistency means a phone sees a laptop's save right away. If this
-// environment can't provide it, fall back to the default store rather than failing.
+function siteOrigin(req, context) {
+  const host = req.headers.get('x-forwarded-host') || req.headers.get('host')
+  if (host) return `https://${host}`
+  if (context && context.site && context.site.url) return new URL(context.site.url).origin
+  return new URL(req.url).origin
+}
+
+async function verifiedUser(req, context) {
+  const token = req.headers.get('x-dt-auth')
+  if (!token || token.length > 8000) return null
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), 5000)
+  try {
+    const r = await fetch(`${siteOrigin(req, context)}/.netlify/identity/user`, {
+      headers: { authorization: `Bearer ${token}` },
+      signal: ctrl.signal,
+    })
+    if (!r.ok) return null
+    const u = await r.json()
+    return u && u.id ? { id: u.id, email: u.email || null } : null
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 async function openStore(key) {
   try {
-    const strong = getStore({ name: STORE, consistency: 'strong' })
-    return { store: strong, saved: await strong.get(key, { type: 'json' }) }
+    const store = getStore({ name: STORE, consistency: 'strong' })
+    return { store, saved: await store.get(key, { type: 'json' }) }
   } catch (err) {
     console.warn('Strong-consistency read failed, using default store:', err && err.message)
     const store = getStore(STORE)
@@ -25,14 +52,18 @@ async function openStore(key) {
   }
 }
 
-async function handle(req) {
-  let user = null
-  try {
-    user = await getUser()
-  } catch (err) {
-    console.error('getUser failed:', err)
+async function handle(req, context) {
+  if (req.method !== 'GET' && req.method !== 'PUT') return json({ error: 'Method not allowed.' }, 405)
+
+  if (req.method === 'PUT') {
+    const origin = req.headers.get('origin')
+    if (origin && origin !== siteOrigin(req, context) && origin !== new URL(req.url).origin) {
+      return json({ error: 'Request blocked.' }, 403)
+    }
   }
-  if (!user || !user.id) return json({ error: 'Sign in to sync your stats.' }, 401)
+
+  const user = await verifiedUser(req, context)
+  if (!user) return json({ error: 'Sign in to sync your stats.' }, 401)
 
   const key = `user/${user.id}`
   const { store, saved: savedRaw } = await openStore(key)
@@ -40,26 +71,19 @@ async function handle(req) {
 
   if (req.method === 'GET') return json({ days: saved.days || {} })
 
-  if (req.method === 'PUT') {
-    const host = req.headers.get('x-forwarded-host') || req.headers.get('host')
-    const allowedOrigins = [new URL(req.url).origin, host && `https://${host}`].filter(Boolean)
-    try { verifyRequestOrigin(req, { allowedOrigins }) } catch { return json({ error: 'Request blocked.' }, 403) }
-    const text = await req.text()
-    if (text.length > 400000) return json({ error: 'Too much data.' }, 413)
-    let body
-    try { body = JSON.parse(text) } catch { return json({ error: 'Invalid data.' }, 400) }
-    const days = mergeDays(saved.days, body && body.days)
-    if (Object.keys(days).length > 5000) return json({ error: 'Too many days.' }, 413)
-    await store.setJSON(key, { days, email: user.email || null, updatedAt: new Date().toISOString() })
-    return json({ days })
-  }
-
-  return json({ error: 'Method not allowed.' }, 405)
+  const text = await req.text()
+  if (text.length > 400000) return json({ error: 'Too much data.' }, 413)
+  let body
+  try { body = JSON.parse(text) } catch { return json({ error: 'Invalid data.' }, 400) }
+  const days = mergeDays(saved.days, body && body.days)
+  if (Object.keys(days).length > 5000) return json({ error: 'Too many days.' }, 413)
+  await store.setJSON(key, { days, email: user.email, updatedAt: new Date().toISOString() })
+  return json({ days })
 }
 
-export default async (req) => {
+export default async (req, context) => {
   try {
-    return await handle(req)
+    return await handle(req, context)
   } catch (err) {
     console.error('stats function failed:', err)
     const msg = String((err && (err.name ? err.name + ': ' : '') + err.message) || err).slice(0, 200)

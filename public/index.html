@@ -1092,8 +1092,14 @@ function applyRemote(days){
   if(dg&&dg.mode==="daily")dg.store=st;
   return st;
 }
+function authToken(){const m=document.cookie.match(/(?:^|; )nf_jwt=([^;]*)/);try{return m?decodeURIComponent(m[1]):null}catch(e){return null}}
 async function api(method,body){
-  const r=await fetch("/api/stats",{method,cache:"no-store",credentials:"same-origin",headers:body?{"content-type":"application/json"}:{},body:body?JSON.stringify(body):undefined});
+  try{if(window.DTAuth&&window.DTAuth.refreshSession)await window.DTAuth.refreshSession()}catch(e){}
+  const tok=authToken();
+  if(!tok){authUser=null;renderAccount();throw new Error("signed-out")}
+  // No cookies on purpose: the token goes in its own header (see netlify/functions/stats.mjs).
+  const h={"x-dt-auth":tok};if(body)h["content-type"]="application/json";
+  const r=await fetch("/api/stats",{method,cache:"no-store",credentials:"omit",headers:h,body:body?JSON.stringify(body):undefined});
   if(r.status===401){authUser=null;renderAccount();throw new Error("signed-out")}
   if(!r.ok){let m="error "+r.status;try{const j=await r.json();if(j&&j.error)m=j.error}catch(e){}throw new Error(m)}
   return r.json();
