@@ -521,7 +521,6 @@ h3{font-family:var(--display);font-weight:400;font-size:19px;letter-spacing:.01e
   </div>
   <div class="diag">
     <div class="panelc"><h3>How you got there</h3><p class="insight" id="rInsight"></p></div>
-    <div class="panelc"><h3>When each clue clicked</h3><div id="rSteps"></div></div>
     <div class="panelc"><h3>Your guesses</h3><div id="rGrid" class="minis"></div></div>
     <div class="panelc" id="rStatsPanel">
       <h3>Your stats</h3>
@@ -1002,10 +1001,9 @@ function renderDailyResults(){
   $("#rDesc").textContent=a.desc;
   $("#rFacts").innerHTML=[["Book",a.books.join(", ")],["Era",a.eraName],["Role",a.roles.join(", ")],["Gender",a.gender],["Nation",a.nation],["Mentioned in",`${a.mentions} verse${a.mentions===1?"":"s"}`]].map(f=>`<div><span class="kl">${f[0]}</span><span>${esc(f[1])}</span></div>`).join("");
   $("#rLink").href=sefariaUrl(a.ref);$("#rLink").innerHTML=`Read ${esc(a.ref)} <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>`;
+  $("#rGrid").innerHTML=gs.map(g=>{const r=compare(g,a);return `<div class="mini">${["book","era","role","gender","nation"].map(k=>`<i class="${r[k]}"></i>`).join("")}<i class="${r.mentions} marr">${r.dir==="up"?"↑":r.dir==="down"?"↓":""}</i><span>${esc(g.name)}</span></div>`}).join("")+dg.hints.map(k=>`<div class="mini hintmini"><b>Hint</b><span>${HINT_KINDS[k].label} (−${HINT_COST} guesses)</span></div>`).join("");
   const first=k=>{const i=gs.findIndex(g=>compare(g,a)[k]==="hit");return i<0?null:i+1};
   const steps=[["book","Book"],["era","Era"],["role","Role"],["gender","Gender"],["nation","Nation"]].map(([k,l])=>({k,l,at:first(k)}));
-  $("#rSteps").innerHTML=steps.map(s=>`<div class="step ${s.at?"got":""}"><span class="sl">${s.l}</span><span class="sv">${s.at?`Guess ${s.at}`:"Not found"}</span><span class="track"><i style="width:${s.at?Math.max(8,(1-(s.at-1)/DG.max)*100):0}%"></i></span></div>`).join("");
-  $("#rGrid").innerHTML=gs.map(g=>{const r=compare(g,a);return `<div class="mini">${["book","era","role","gender","nation"].map(k=>`<i class="${r[k]}"></i>`).join("")}<i class="${r.mentions} marr">${r.dir==="up"?"↑":r.dir==="down"?"↓":""}</i><span>${esc(g.name)}</span></div>`}).join("")+dg.hints.map(k=>`<div class="mini hintmini"><b>Hint</b><span>${HINT_KINDS[k].label} (−${HINT_COST} guesses)</span></div>`).join("");
   $("#rInsight").innerHTML=insight(steps,n);
   const s=(dg.store.stats)||{};
   fillStats("s",s);fillDist("sDist",s,dg.won?String(n):"X");
