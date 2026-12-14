@@ -406,9 +406,25 @@ h3{font-family:var(--display);font-weight:400;font-size:19px;letter-spacing:.01e
 @media (max-width:420px){h1{font-size:36px}.qtext q{font-size:22px}.hero{flex-direction:column;text-align:center}}
 .flinks{display:flex;justify-content:center;gap:18px;margin-top:10px}
 .flinks a{color:var(--gold)}
+
+/* Background pattern: a faint star lattice, lit in gold near the pointer, drifting slightly toward it. */
+.bgfx{position:fixed;inset:-48px;z-index:0;pointer-events:none;overflow:hidden;--mx:50vw;--my:30vh;--dx:0px;--dy:0px}
+.bgfx i{position:absolute;inset:0;background-size:96px 96px;background-position:center top}
+.bgfx .b{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2296%22 height=%2296%22 viewBox=%220 0 96 96%22%3E%3Cg fill=%22none%22 stroke=%22%238C7A62%22 stroke-width=%221.2%22 stroke-linejoin=%22round%22%3E%3Crect x=%2228%22 y=%2228%22 width=%2240%22 height=%2240%22/%3E%3Crect x=%2228%22 y=%2228%22 width=%2240%22 height=%2240%22 transform=%22rotate(45 48 48)%22/%3E%3Ccircle cx=%2248%22 cy=%2248%22 r=%229%22/%3E%3Cpath d=%22M48 19.7V0M48 76.3V96M19.7 48H0M76.3 48H96M9.9 9.9L28 28M86.1 9.9L68 28M9.9 86.1L28 68M86.1 86.1L68 68%22/%3E%3Ccircle cx=%220%22 cy=%220%22 r=%2214%22/%3E%3Ccircle cx=%2296%22 cy=%220%22 r=%2214%22/%3E%3Ccircle cx=%220%22 cy=%2296%22 r=%2214%22/%3E%3Ccircle cx=%2296%22 cy=%2296%22 r=%2214%22/%3E%3C/g%3E%3C/svg%3E");opacity:.17;transform:translate3d(var(--dx),var(--dy),0);
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(50% - 400px),transparent calc(50% - 330px),transparent calc(50% + 330px),#000 calc(50% + 400px));mask-image:linear-gradient(90deg,#000 calc(50% - 400px),transparent calc(50% - 330px),transparent calc(50% + 330px),#000 calc(50% + 400px))}
+.bgfx .g{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2296%22 height=%2296%22 viewBox=%220 0 96 96%22%3E%3Cg fill=%22none%22 stroke=%22%23B38A3A%22 stroke-width=%221.2%22 stroke-linejoin=%22round%22%3E%3Crect x=%2228%22 y=%2228%22 width=%2240%22 height=%2240%22/%3E%3Crect x=%2228%22 y=%2228%22 width=%2240%22 height=%2240%22 transform=%22rotate(45 48 48)%22/%3E%3Ccircle cx=%2248%22 cy=%2248%22 r=%229%22/%3E%3Cpath d=%22M48 19.7V0M48 76.3V96M19.7 48H0M76.3 48H96M9.9 9.9L28 28M86.1 9.9L68 28M9.9 86.1L28 68M86.1 86.1L68 68%22/%3E%3Ccircle cx=%220%22 cy=%220%22 r=%2214%22/%3E%3Ccircle cx=%2296%22 cy=%220%22 r=%2214%22/%3E%3Ccircle cx=%220%22 cy=%2296%22 r=%2214%22/%3E%3Ccircle cx=%2296%22 cy=%2296%22 r=%2214%22/%3E%3C/g%3E%3C/svg%3E");opacity:0;transition:opacity .6s ease;transform:translate3d(var(--dx),var(--dy),0);
+  -webkit-mask-image:radial-gradient(circle 240px at calc(var(--mx) + 48px - var(--dx)) calc(var(--my) + 48px - var(--dy)),#000 0,rgba(0,0,0,.4) 50%,transparent 100%),linear-gradient(90deg,#000 calc(50% - 400px),transparent calc(50% - 330px),transparent calc(50% + 330px),#000 calc(50% + 400px));-webkit-mask-composite:source-in;mask-image:radial-gradient(circle 240px at calc(var(--mx) + 48px - var(--dx)) calc(var(--my) + 48px - var(--dy)),#000 0,rgba(0,0,0,.4) 50%,transparent 100%),linear-gradient(90deg,#000 calc(50% - 400px),transparent calc(50% - 330px),transparent calc(50% + 330px),#000 calc(50% + 400px));mask-composite:intersect}
+.bgfx.on .g{opacity:.75}
+main{position:relative;z-index:1}
+:root[data-theme="dark"] .bgfx .b{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2296%22 height=%2296%22 viewBox=%220 0 96 96%22%3E%3Cg fill=%22none%22 stroke=%22%23D3AD5C%22 stroke-width=%221.2%22 stroke-linejoin=%22round%22%3E%3Crect x=%2228%22 y=%2228%22 width=%2240%22 height=%2240%22/%3E%3Crect x=%2228%22 y=%2228%22 width=%2240%22 height=%2240%22 transform=%22rotate(45 48 48)%22/%3E%3Ccircle cx=%2248%22 cy=%2248%22 r=%229%22/%3E%3Cpath d=%22M48 19.7V0M48 76.3V96M19.7 48H0M76.3 48H96M9.9 9.9L28 28M86.1 9.9L68 28M9.9 86.1L28 68M86.1 86.1L68 68%22/%3E%3Ccircle cx=%220%22 cy=%220%22 r=%2214%22/%3E%3Ccircle cx=%2296%22 cy=%220%22 r=%2214%22/%3E%3Ccircle cx=%220%22 cy=%2296%22 r=%2214%22/%3E%3Ccircle cx=%2296%22 cy=%2296%22 r=%2214%22/%3E%3C/g%3E%3C/svg%3E");opacity:.07}
+:root[data-theme="dark"] .bgfx.on .g{opacity:.5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bgfx .b{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2296%22 height=%2296%22 viewBox=%220 0 96 96%22%3E%3Cg fill=%22none%22 stroke=%22%23D3AD5C%22 stroke-width=%221.2%22 stroke-linejoin=%22round%22%3E%3Crect x=%2228%22 y=%2228%22 width=%2240%22 height=%2240%22/%3E%3Crect x=%2228%22 y=%2228%22 width=%2240%22 height=%2240%22 transform=%22rotate(45 48 48)%22/%3E%3Ccircle cx=%2248%22 cy=%2248%22 r=%229%22/%3E%3Cpath d=%22M48 19.7V0M48 76.3V96M19.7 48H0M76.3 48H96M9.9 9.9L28 28M86.1 9.9L68 28M9.9 86.1L28 68M86.1 86.1L68 68%22/%3E%3Ccircle cx=%220%22 cy=%220%22 r=%2214%22/%3E%3Ccircle cx=%2296%22 cy=%220%22 r=%2214%22/%3E%3Ccircle cx=%220%22 cy=%2296%22 r=%2214%22/%3E%3Ccircle cx=%2296%22 cy=%2296%22 r=%2214%22/%3E%3C/g%3E%3C/svg%3E");opacity:.07}:root:not([data-theme="light"]) .bgfx.on .g{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.bgfx .b,.bgfx .g{transform:none}.bgfx .g{transition:none}}
+@media print{.bgfx{display:none}}
 </style>
 </head>
 <body>
+<div class="bgfx" id="bgfx" aria-hidden="true"><i class="b"></i><i class="g"></i></div>
 <main>
 <header class="topnav">
   <span class="navleft"><button type="button" class="navicon" data-go="intro" id="homeBtn" aria-label="About Daily Tanakh"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button></span>
@@ -1212,6 +1228,24 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!
 window.addEventListener("popstate",route);
 window.addEventListener("hashchange",route);
 route();
+
+// Background pattern follows the pointer like a gentle magnet (mouse/trackpad only).
+(()=>{
+  const el=document.getElementById("bgfx");if(!el)return;
+  const fine=matchMedia("(hover:hover) and (pointer:fine)"),still=matchMedia("(prefers-reduced-motion:reduce)");
+  if(!fine.matches)return;
+  let tx=innerWidth/2,ty=innerHeight*.3,x=tx,y=ty,raf=0,idle=0;
+  const PULL=14; // furthest the lattice drifts toward the pointer, in px
+  function frame(){
+    const k=still.matches?1:.12;x+=(tx-x)*k;y+=(ty-y)*k;
+    const dx=still.matches?0:((x/innerWidth)-.5)*2*PULL,dy=still.matches?0:((y/innerHeight)-.5)*2*PULL;
+    el.style.setProperty("--mx",x.toFixed(1)+"px");el.style.setProperty("--my",y.toFixed(1)+"px");
+    el.style.setProperty("--dx",dx.toFixed(2)+"px");el.style.setProperty("--dy",dy.toFixed(2)+"px");
+    raf=(Math.abs(tx-x)+Math.abs(ty-y)>.3)?requestAnimationFrame(frame):0;
+  }
+  addEventListener("pointermove",e=>{if(e.pointerType!=="mouse")return;tx=e.clientX;ty=e.clientY;el.classList.add("on");clearTimeout(idle);idle=setTimeout(()=>el.classList.remove("on"),2500);if(!raf)raf=requestAnimationFrame(frame)},{passive:true});
+  document.documentElement.addEventListener("mouseleave",()=>el.classList.remove("on"));
+})();
 </script>
 </body>
 </html>
