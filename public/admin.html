@@ -75,6 +75,7 @@ function playerStats(p){
     s.best=Math.max(s.best,s.streak);
   });
   s.current=(s.lastWin===today()||s.lastWin===yesterday())?s.streak:0;
+  s.practice=Object.values(p.practice||{}).reduce((a,t)=>a+((t&&t.played)||0),0);
   return s;
 }
 
@@ -87,6 +88,7 @@ const COLS=[
   ["hints","Hints used",r=>r.s.hints],
   ["current","Streak",r=>r.s.current],
   ["best","Best streak",r=>r.s.best],
+  ["practice","Practice",r=>r.s.practice],
   ["last","Last played",r=>r.s.last||""],
 ];
 
@@ -117,8 +119,8 @@ function render(){
     <tbody>${rows.map(r=>`<tr>
       <td>${esc(r.name||r.email||"Unknown")}${r.name&&r.email?`<span class="em">${esc(r.email)}</span>`:""}</td>
       <td>${r.s.played}</td><td>${pct(r.s.won,r.s.played)}</td><td>${avg(r.s.sum,r.s.won)}</td><td>${r.s.hints}</td>
-      <td>${r.s.current}</td><td>${r.s.best}</td><td>${fmtDate(r.s.last)}</td></tr>`).join("")||`<tr><td colspan="8">No one has synced yet.</td></tr>`}</tbody>
-  </table></div><p class="note">Select a column heading to sort. Avg. guesses counts each hint as 3 guesses, like the game.</p></section>
+      <td>${r.s.current}</td><td>${r.s.best}</td><td>${r.s.practice}</td><td>${fmtDate(r.s.last)}</td></tr>`).join("")||`<tr><td colspan="9">No one has synced yet.</td></tr>`}</tbody>
+  </table></div><p class="note">Select a column heading to sort. Avg. guesses counts each hint as 3 guesses, like the game. Practice is the number of practice rounds finished, which the other columns don’t include.</p></section>
   <section class="panel"><h2>By day</h2><div class="scroll"><table>
     <thead><tr><th>Date</th><th>Players</th><th>Solved</th><th>Avg. guesses</th><th>Hints used</th></tr></thead>
     <tbody>${days.map(d=>{const b=byDay[d];return `<tr><td>${fmtDate(d)}${d===t?" (today)":""}</td><td>${b.players}</td><td>${pct(b.won,b.players)}</td><td>${avg(b.sum,b.won)}</td><td>${b.hints}</td></tr>`}).join("")||`<tr><td colspan="5">No games yet.</td></tr>`}</tbody>

@@ -19,7 +19,7 @@ export default async (req, context) => {
     for (let i = 0; i < blobs.length; i += 20) {
       const batch = await Promise.all(blobs.slice(i, i + 20).map(async b => {
         const v = await store.get(b.key, { type: 'json' }).catch(() => null)
-        return v ? { email: v.email || null, name: v.name || null, updatedAt: v.updatedAt || null, days: v.days || {} } : null
+        return v ? { email: v.email || null, name: v.name || null, updatedAt: v.updatedAt || null, days: v.days || {}, practice: v.practice || {} } : null
       }))
       players.push(...batch.filter(Boolean))
     }

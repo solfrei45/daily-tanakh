@@ -842,6 +842,8 @@ function savePrac(p){try{localStorage.setItem(PK,JSON.stringify(p))}catch(e){}}
 let pracMem={};
 function getPrac(){const p=loadPrac();return Object.keys(p).length?p:pracMem}
 function setPrac(p){pracMem=p;savePrac(p)}
+function deviceId(){try{let id=localStorage.getItem("dt-device");if(!id){id=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,12)).toLowerCase();localStorage.setItem("dt-device",id)}return id}catch(e){return null}}
+function practicePayload(){const id=deviceId(),t=getPrac().tally;return id&&t?{[id]:{played:t.played||0,won:t.won||0,guessSum:t.guessSum||0}}:{}}
 function openPractice(forceNew){
   const P=getPrac(),cur=P.round&&byName(P.round.answer);
   const today=answerFor(todayStr());
@@ -992,7 +994,7 @@ function recordStats(){
   if(dg.mode==="practice"){
     const P=getPrac();if(!P.round||P.round.answer!==dg.answer.name||P.round.counted)return;
     const t=P.tally||{played:0,won:0,guessSum:0};t.played++;if(dg.won){t.won++;t.guessSum+=usedNow()}
-    P.tally=t;P.round.counted=true;setPrac(P);return;
+    P.tally=t;P.round.counted=true;setPrac(P);if(typeof scheduleSync==='function')scheduleSync(1500);return;
   }
   const st=dg.store;st.stats=st.stats||{};
   if(st.stats.last===dg.date)return;
@@ -1161,10 +1163,12 @@ async function doSync(){
   lastSyncTry=Date.now();clearTimeout(syncTimer);pendingPush=false;
   setSync("Syncing…");$("#acctErr").hidden=true;
   try{
-    const remote=(await api("GET")).days||{};
+    const down=await api("GET"),remote=down.days||{};
     const merged=mergeDays(loadStore().days,remote);
     applyRemote(remote);
-    if(norm(merged)!==norm(remote)){const up=await api("PUT",{days:merged});applyRemote(up.days)}
+    const mine=practicePayload(),id=Object.keys(mine)[0],theirs=(down.practice||{})[id];
+    const pracBehind=id&&(!theirs||theirs.played<mine[id].played);
+    if(norm(merged)!==norm(remote)||pracBehind){const up=await api("PUT",{days:merged,practice:mine});applyRemote(up.days)}
     refreshView();syncedMsg();
   }catch(e){syncErr(e)}
 }
@@ -1173,7 +1177,7 @@ async function pushNow(){
   if(!authUser)return;
   if(syncing||pushing){scheduleSync(3000);return}
   clearTimeout(syncTimer);pendingPush=false;
-  pushing=(async()=>{try{const up=await api("PUT",{days:loadStore().days});applyRemote(up.days);refreshView();syncedMsg()}catch(e){syncErr(e)}})();
+  pushing=(async()=>{try{const up=await api("PUT",{days:loadStore().days,practice:practicePayload()});applyRemote(up.days);refreshView();syncedMsg()}catch(e){syncErr(e)}})();
   try{await pushing}finally{pushing=null}
 }
 function syncIfStale(maxAge){if(authUser&&Date.now()-lastSyncTry>(maxAge||PULL_EVERY))syncNow()}
