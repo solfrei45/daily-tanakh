@@ -381,8 +381,7 @@ h3{font-family:var(--display);font-weight:400;font-size:19px;letter-spacing:.01e
 .hb-btn .hb-l{font-size:16px;font-weight:600;line-height:1.2}
 .hb-btn .hb-s{font-size:13px;color:var(--muted);line-height:1.25}
 .hb-btn:hover:not(:disabled){border-color:var(--gold-bright)}
-.hb-btn.pending{border-color:var(--gold-bright);background:var(--accent-soft)}
-.hb-btn.pending .hb-s{color:var(--gold)}
+.hb-cost{font-family:var(--body);font-size:15px;letter-spacing:0;text-transform:none;color:var(--muted);font-weight:400}
 .hb-btn.used{background:var(--accent-soft);border-color:transparent;cursor:default}
 .hb-btn.used .hb-s{color:var(--gold);font-weight:600}
 .hb-btn:disabled:not(.used){opacity:.5;cursor:not-allowed}
@@ -474,7 +473,7 @@ h3{font-family:var(--display);font-weight:400;font-size:19px;letter-spacing:.01e
     <button type="button" class="btn small" id="pReveal">Reveal answer</button>
   </div>
   <section class="hintbox" id="hintBox" aria-labelledby="hintTitle">
-    <div class="hb-head"><h3 id="hintTitle">Hints</h3><span class="hint" id="hintCount"></span></div>
+    <div class="hb-head"><h3 id="hintTitle">Hints <span class="hb-cost">(each costs 3 guesses)</span></h3><span class="hint" id="hintCount"></span></div>
     <div class="hb-btns" id="hintBtns"></div>
     <div id="hintUsed" class="hb-used"></div>
     <p class="hint" id="hintNote" hidden></p>
@@ -927,16 +926,15 @@ function renderSuggest(){
   box.hidden=false;
   box.innerHTML=ms.map((c,i)=>`<button type="button" class="sug${i===sugIdx?" on":""}" data-n="${esc(c.name)}" role="option" aria-selected="${i===sugIdx}">${esc(c.name)}${c.alias.length?` <span class="hint">(${c.alias.map(esc).join(", ")})</span>`:""}</button>`).join("");
 }
-let hintPending=null;
 function renderHints(){
   if(!dg)return;
   const left=HINT_KINDS.length-dg.hints.length,remain=DG.max-usedNow(),canAfford=remain>HINT_COST;
-  $("#hintCount").textContent=dg.hints.length?`${dg.hints.length} used, ${left} left`:`3 available, ${HINT_COST} guesses each`;
+  $("#hintCount").textContent=`${left} of ${HINT_KINDS.length} left`;
   $("#hintBtns").innerHTML=HINT_KINDS.map((h,k)=>{
-    const used=dg.hints.includes(k),pend=hintPending===k&&!used;
+    const used=dg.hints.includes(k);
     const dis=used||dg.done||!canAfford;
-    return `<button type="button" class="hb-btn${used?" used":""}${pend?" pending":""}" data-k="${k}" ${dis?"disabled":""} aria-pressed="${used}">
-      <span class="hb-l">${h.label}</span><span class="hb-s">${used?"Used":pend?`Tap again to use (−${HINT_COST})`:`−${HINT_COST} guesses`}</span></button>`}).join("");
+    return `<button type="button" class="hb-btn${used?" used":""}" data-k="${k}" ${dis?"disabled":""} aria-pressed="${used}">
+      <span class="hb-l">${h.label}</span><span class="hb-s">${used?"Used":"Reveal"}</span></button>`}).join("");
   const hs=HINTS[dg.answer.name]||[];
   $("#hintUsed").innerHTML=dg.hints.map(k=>`<div class="hb-card"><span class="hb-k">${HINT_KINDS[k].label}</span><p>${esc(hs[k]||"")}</p></div>`).join("");
   const note=$("#hintNote");
@@ -945,8 +943,7 @@ function renderHints(){
 }
 function useHint(k){
   if(!dg||dg.done||dg.hints.includes(k)||DG.max-usedNow()<=HINT_COST)return;
-  if(hintPending!==k){hintPending=k;renderHints();return}
-  hintPending=null;dg.hints.push(k);persist();renderBoard();
+  dg.hints.push(k);persist();renderBoard();
 }
 $("#hintBtns").addEventListener("click",e=>{const b=e.target.closest(".hb-btn");if(b&&!b.disabled)useHint(+b.dataset.k)});
 function submitGuess(name){
@@ -954,7 +951,7 @@ function submitGuess(name){
   const c=byName(name);
   if(!c){err.textContent="Choose a character from the list.";err.hidden=false;return}
   if(dg.guesses.includes(c.name)){err.textContent="You already guessed that character.";err.hidden=false;return}
-  err.hidden=true;hintPending=null;dg.guesses.push(c.name);
+  err.hidden=true;dg.guesses.push(c.name);
   $("#dGuess").value="";sugIdx=0;renderSuggest();
   if(c.name===dg.answer.name){dg.done=true;dg.won=true}
   else if(usedNow()>=DG.max){dg.done=true;dg.won=false}
